@@ -76,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             _ = lockScreenLiveActivityWindowManager
             _ = lockScreenFaceIDWindowManager
             hardwareHUDMonitor.startMonitoring()
+            container.externalActivityService.start()
             container.notchlessWindowConstrainer.start()
 
             NotificationCenter.default.addObserver(
@@ -108,10 +109,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         lockScreenManager.startMonitoring()
     }
 
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            container.externalActivityService.handle(url: url)
+        }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         NotificationCenter.default.removeObserver(self)
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         container.lockScreenManager.stopMonitoring()
+        container.externalActivityService.stop()
         container.nowPlayingViewModel.stopMonitoring()
         container.downloadViewModel.stopMonitoring()
         container.timerViewModel.stopMonitoring()

@@ -47,6 +47,8 @@ final class AppContainer {
 
     lazy var notchEventCoordinator = NotchEventCoordinator(container: self)
 
+    lazy var externalActivityService = ExternalActivityService(notchViewModel: notchViewModel)
+
     lazy var lockScreenPanelManager = LockScreenPanelManager(
         nowPlayingViewModel: nowPlayingViewModel,
         lockScreenManager: lockScreenManager,
