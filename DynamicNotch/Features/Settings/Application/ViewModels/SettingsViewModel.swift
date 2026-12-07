@@ -201,6 +201,11 @@ final class SettingsViewModel: ObservableObject, NotchSettingsProviding {
         set { application.isNotchShapeOnNotchlessScreenEnabled = newValue }
     }
 
+    var isIslandAtTopEdgeEnabled: Bool {
+        get { application.isIslandAtTopEdgeEnabled }
+        set { application.isIslandAtTopEdgeEnabled = newValue }
+    }
+
     var isNotchSizeTemporaryActivityEnabled: Bool {
         get { application.isNotchSizeTemporaryActivityEnabled }
         set { application.isNotchSizeTemporaryActivityEnabled = newValue }

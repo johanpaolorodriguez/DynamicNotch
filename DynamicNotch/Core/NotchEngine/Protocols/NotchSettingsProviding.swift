@@ -12,8 +12,10 @@ protocol NotchSettingsProviding: AnyObject {
     var isNotchHoverHapticEnabled: Bool { get }
     var isCloseAtFocusLiveActivityEnabled: Bool { get }
     var isNotchShapeOnNotchlessScreenEnabled: Bool { get }
+    var isIslandAtTopEdgeEnabled: Bool { get }
 }
 
 extension NotchSettingsProviding {
     var isNotchShapeOnNotchlessScreenEnabled: Bool { false }
+    var isIslandAtTopEdgeEnabled: Bool { false }
 }

@@ -124,6 +124,23 @@ struct DisplaySettingsView: View {
                 isOn: $applicationSettings.isNotchShapeOnNotchlessScreenEnabled,
                 accessibilityIdentifier: "settings.notch.display.notchlessNotchShape"
             )
+
+            if !applicationSettings.isNotchShapeOnNotchlessScreenEnabled {
+                Divider()
+                    .opacity(0.6)
+                    .padding(.leading, 43)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+
+                SettingsToggleRow(
+                    title: "settings.notch.display.islandAtTop.title",
+                    description: "settings.notch.display.islandAtTop.desc",
+                    systemImage: "capsule.tophalf.filled",
+                    color: .black,
+                    stroke: true,
+                    isOn: $applicationSettings.isIslandAtTopEdgeEnabled,
+                    accessibilityIdentifier: "settings.notch.display.islandAtTop"
+                )
+            }
             
             Divider()
                 .opacity(0.6)

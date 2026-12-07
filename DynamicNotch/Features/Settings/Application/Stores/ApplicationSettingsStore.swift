@@ -106,6 +106,10 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
     @StoredDefault(key: GeneralSettingsStorage.Keys.notchlessNotchShapeEnabled, defaultValue: false)
     var isNotchShapeOnNotchlessScreenEnabled: Bool
 
+    /// Keep the floating island's shape but sit it flush against the top edge.
+    @StoredDefault(key: GeneralSettingsStorage.Keys.notchlessIslandAtTopEnabled, defaultValue: false)
+    var isIslandAtTopEdgeEnabled: Bool
+
     @StoredDefault(key: GeneralSettingsStorage.Keys.notchExpandInteraction, defaultValue: .hover)
     var notchExpandInteraction: NotchExpandInteraction
 
@@ -262,6 +266,9 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
         )
         isNotchShapeOnNotchlessScreenEnabled = defaultBool(
             for: GeneralSettingsStorage.Keys.notchlessNotchShapeEnabled
+        )
+        isIslandAtTopEdgeEnabled = defaultBool(
+            for: GeneralSettingsStorage.Keys.notchlessIslandAtTopEnabled
         )
         notchlessWindowMarginOffset = defaultInt(
             for: GeneralSettingsStorage.Keys.notchlessWindowMarginOffset

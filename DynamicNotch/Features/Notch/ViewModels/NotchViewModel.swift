@@ -19,6 +19,8 @@ final class NotchViewModel: ObservableObject, NotchCommandDispatching {
     @Published private(set) var isActivityPresentationHidden = false
     @Published private(set) var hasDisplayedContent = false
     @Published private(set) var topInset: CGFloat = 0
+    /// Distance from the screen's top edge to the floating island.
+    @Published private(set) var islandTopOffset: CGFloat = 9
     @Published private(set) var collapseHeightBoost: CGFloat = 0
     @Published private(set) var collapseScale: CGFloat = 1.0
     @Published private(set) var horizontalShakeOffset: CGFloat = 0
@@ -346,6 +348,7 @@ final class NotchViewModel: ObservableObject, NotchCommandDispatching {
         if screenMetrics.topInset == 0, settings.isNotchShapeOnNotchlessScreenEnabled {
             screenMetrics.topInset = 1
         }
+        islandTopOffset = settings.isIslandAtTopEdgeEnabled ? 0 : 9
 
         let calculated = geometryCoordinator.calculateGeometry(
             screenMetrics: screenMetrics,

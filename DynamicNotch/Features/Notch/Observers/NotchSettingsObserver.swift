@@ -375,6 +375,15 @@ final class NotchSettingsObserver {
             }
             .store(in: &cancellables)
 
+        settingsViewModel.application.$isIslandAtTopEdgeEnabled
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.notchViewModel.updateDimensions()
+            }
+            .store(in: &cancellables)
+
         settingsViewModel.application.$isNotchShapeOnNotchlessScreenEnabled
             .dropFirst()
             .removeDuplicates()

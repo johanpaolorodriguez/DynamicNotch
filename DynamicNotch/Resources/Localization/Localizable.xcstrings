@@ -130657,6 +130657,28 @@
         }
       }
     },
+    "settings.notch.display.islandAtTop.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On displays without a camera notch, keep the floating island's shape but place it flush against the top edge."
+          }
+        }
+      }
+    },
+    "settings.notch.display.islandAtTop.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Island at Top Edge"
+          }
+        }
+      }
+    },
     "settings.notch.display.notchlessNotchShape.desc": {
       "extractionState": "manual",
       "localizations": {
