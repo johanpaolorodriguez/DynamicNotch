@@ -130657,6 +130657,28 @@
         }
       }
     },
+    "settings.notch.display.notchlessNotchShape.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On displays without a camera notch, attach the notch to the top edge instead of showing a floating island."
+          }
+        }
+      }
+    },
+    "settings.notch.display.notchlessNotchShape.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notch Shape Without a Notch"
+          }
+        }
+      }
+    },
     "settings.notch.display.subtitle": {
       "extractionState": "manual",
       "localizations": {

@@ -196,6 +196,11 @@ final class SettingsViewModel: ObservableObject, NotchSettingsProviding {
         set { application.isCloseAtFocusLiveActivityEnabled = newValue }
     }
 
+    var isNotchShapeOnNotchlessScreenEnabled: Bool {
+        get { application.isNotchShapeOnNotchlessScreenEnabled }
+        set { application.isNotchShapeOnNotchlessScreenEnabled = newValue }
+    }
+
     var isNotchSizeTemporaryActivityEnabled: Bool {
         get { application.isNotchSizeTemporaryActivityEnabled }
         set { application.isNotchSizeTemporaryActivityEnabled = newValue }

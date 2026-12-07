@@ -102,6 +102,10 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
     @StoredDefault(key: GeneralSettingsStorage.Keys.hideDynamicIslandInFullscreenEnabled, defaultValue: true)
     var isDynamicIslandHiddenInFullscreenEnabled: Bool
 
+    /// Draw the attached notch shape instead of the floating island on screens without a notch.
+    @StoredDefault(key: GeneralSettingsStorage.Keys.notchlessNotchShapeEnabled, defaultValue: false)
+    var isNotchShapeOnNotchlessScreenEnabled: Bool
+
     @StoredDefault(key: GeneralSettingsStorage.Keys.notchExpandInteraction, defaultValue: .hover)
     var notchExpandInteraction: NotchExpandInteraction
 
@@ -255,6 +259,9 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
         )
         isNotchlessWindowMarginEnabled = defaultBool(
             for: GeneralSettingsStorage.Keys.notchlessWindowMarginEnabled
+        )
+        isNotchShapeOnNotchlessScreenEnabled = defaultBool(
+            for: GeneralSettingsStorage.Keys.notchlessNotchShapeEnabled
         )
         notchlessWindowMarginOffset = defaultInt(
             for: GeneralSettingsStorage.Keys.notchlessWindowMarginOffset

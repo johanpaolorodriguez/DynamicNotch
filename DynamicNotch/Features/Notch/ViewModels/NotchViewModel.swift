@@ -339,7 +339,13 @@ final class NotchViewModel: ObservableObject, NotchCommandDispatching {
 
     // MARK: - Dimensions
     func updateDimensions(animated: Bool = true) {
-        guard let screenMetrics = screenMetricsProvider(settings) else { return }
+        guard var screenMetrics = screenMetricsProvider(settings) else { return }
+
+        // The island/notch decision keys off `topInset == 0`; a token inset makes a notchless
+        // screen take the attached notch shape when the user prefers it.
+        if screenMetrics.topInset == 0, settings.isNotchShapeOnNotchlessScreenEnabled {
+            screenMetrics.topInset = 1
+        }
 
         let calculated = geometryCoordinator.calculateGeometry(
             screenMetrics: screenMetrics,

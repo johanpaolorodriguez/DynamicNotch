@@ -11,4 +11,9 @@ protocol NotchSettingsProviding: AnyObject {
     var notchCollapseInteraction: NotchCollapseInteraction { get }
     var isNotchHoverHapticEnabled: Bool { get }
     var isCloseAtFocusLiveActivityEnabled: Bool { get }
+    var isNotchShapeOnNotchlessScreenEnabled: Bool { get }
+}
+
+extension NotchSettingsProviding {
+    var isNotchShapeOnNotchlessScreenEnabled: Bool { false }
 }

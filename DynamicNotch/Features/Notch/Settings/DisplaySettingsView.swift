@@ -109,6 +109,21 @@ struct DisplaySettingsView: View {
                 isOn: $applicationSettings.isNotchlessWindowMarginEnabled,
                 accessibilityIdentifier: "settings.notch.display.windowMargin"
             )
+
+            Divider()
+                .opacity(0.6)
+                .padding(.leading, 43)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+
+            SettingsToggleRow(
+                title: "settings.notch.display.notchlessNotchShape.title",
+                description: "settings.notch.display.notchlessNotchShape.desc",
+                systemImage: "rectangle.topthird.inset.filled",
+                color: .black,
+                stroke: true,
+                isOn: $applicationSettings.isNotchShapeOnNotchlessScreenEnabled,
+                accessibilityIdentifier: "settings.notch.display.notchlessNotchShape"
+            )
             
             Divider()
                 .opacity(0.6)
