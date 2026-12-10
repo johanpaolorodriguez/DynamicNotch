@@ -6,8 +6,9 @@
 internal import AppKit
 import SwiftUI
 
-struct ExternalActivityCompactView: View {
-    @Environment(\.notchScale) private var scale
+/// Icon and title as the leading region, value and progress ring as the trailing one. Beside another
+/// activity it shows only the leading region (split) or, in the detached bubble, the ring around the icon.
+struct ExternalActivityCompactView: NotchCompactView {
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     let payload: ExternalActivityPayload
 
@@ -15,50 +16,61 @@ struct ExternalActivityCompactView: View {
         isNotchlessScreen ? 18 : 19
     }
 
-    private var horizontalInset: CGFloat {
-        // Match Apple's Dynamic Island concentric cap inset so leading/trailing gaps
-        // match the top/bottom vertical inset around the cap circles.
-        isNotchlessScreen ? 5.5 : 14.scaled(by: scale)
+    // Match Apple's Dynamic Island concentric cap inset so leading/trailing gaps
+    // match the top/bottom vertical inset around the cap circles.
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 5.5 : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 5.5 : 14 }
+
+    var compactLeading: some View {
+        HStack(spacing: 5) {
+            ExternalActivityIcon(
+                payload: payload,
+                size: capItemSize,
+                symbolSize: 13,
+                cornerRadius: capItemSize / 2
+            )
+            Text(verbatim: payload.title)
+                .font(.system(size: 13, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.9))
+                .lineLimit(1)
+        }
     }
 
-    var body: some View {
-        HStack {
-            HStack(spacing: 5) {
-                ExternalActivityIcon(
-                    payload: payload,
-                    size: capItemSize,
-                    symbolSize: 13,
-                    cornerRadius: capItemSize / 2
-                )
-                Text(verbatim: payload.title)
+    var compactTrailing: some View {
+        HStack(spacing: 5) {
+            if !payload.value.isEmpty {
+                Text(verbatim: payload.value)
                     .font(.system(size: 13, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(payload.tint.gradient)
                     .lineLimit(1)
+                    .contentTransition(.numericText())
             }
-
-            Spacer(minLength: 0)
-
-            HStack(spacing: 5) {
-                if !payload.value.isEmpty {
-                    Text(verbatim: payload.value)
-                        .font(.system(size: 13, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(payload.tint.gradient)
-                        .lineLimit(1)
-                        .contentTransition(.numericText())
-                }
-                if let progress = payload.progress {
-                    ExternalProgressRing(
-                        progress: progress,
-                        tint: payload.tint,
-                        size: capItemSize,
-                        lineWidth: isNotchlessScreen ? 2.2 : 2.4
-                    )
-                }
+            if let progress = payload.progress {
+                ExternalProgressRing(
+                    progress: progress,
+                    tint: payload.tint,
+                    size: capItemSize,
+                    lineWidth: isNotchlessScreen ? 2.2 : 2.4
+                )
             }
         }
-        .padding(.horizontal, horizontalInset)
+    }
+
+    /// The detached bubble: the progress ring around a small icon, or just the icon.
+    var minimal: some View {
+        ZStack {
+            if let progress = payload.progress {
+                ExternalProgressRing(progress: progress, tint: payload.tint, size: 22, lineWidth: 2.2)
+            }
+            ExternalActivityIcon(
+                payload: payload,
+                size: payload.progress == nil ? 20 : 14,
+                symbolSize: payload.progress == nil ? 13 : 9,
+                cornerRadius: payload.progress == nil ? 10 : 7
+            )
+        }
     }
 }
 
