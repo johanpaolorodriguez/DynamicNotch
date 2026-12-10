@@ -136,6 +136,10 @@ struct NotchSurfaceContainerView: View {
             }
         }
         .id(content.id)
+        .environment(
+            \.notchCompactPresentationStyle,
+            notchViewModel.isSplitMinimalLeadingActive ? .splitLeading : .compact
+        )
         .environment(\.onScrubbingChanged) { [weak notchViewModel] isScrubbing in
             notchViewModel?.isScrubbingContent = isScrubbing
             notchViewModel?.isHoveringScrollableContent = isScrubbing

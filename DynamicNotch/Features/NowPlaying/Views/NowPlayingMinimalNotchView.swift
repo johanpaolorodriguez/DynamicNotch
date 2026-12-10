@@ -7,8 +7,7 @@
 
 import SwiftUI
 
-struct NowPlayingMinimalNotchView: View {
-    @Environment(\.notchScale) var scale
+struct NowPlayingMinimalNotchView: NotchCompactView {
     @Environment(\.isNotchlessScreen) var isNotchlessScreen
     
     @ObservedObject var nowPlayingViewModel: NowPlayingViewModel
@@ -37,36 +36,31 @@ struct NowPlayingMinimalNotchView: View {
         isNotchlessScreen ? artworkSize / 2 : 6
     }
 
-    private var horizontalInset: CGFloat {
-        isNotchlessScreen ? 6.scaled(by: scale) : 14.scaled(by: scale)
-    }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 6 : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 6 : 14 }
 
-    var body: some View {
-        let snapshot = resolvedSnapshot
-        HStack {
-            ArtworkView(
-                nowPlayingViewModel: nowPlayingViewModel,
-                width: artworkSize,
-                height: artworkSize,
-                cornerRadius: artworkCornerRadius,
-                usesFlipAnimation: true
-            )
-            
-            Spacer()
-            
-            LightweightNowPlayingEqualizerView(
-                isPlaying: snapshot.isPlaying,
-                colors: [
-                    nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
-                    nowPlayingViewModel.artworkPalette.equalizerBaseColor
-                ],
-                barHeight: isNotchlessScreen ? 16 : 18,
-                barWidth: 2.1,
-                spectrumProvider: nowPlayingViewModel.audioSpectrum,
-                useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled
-            )
-            .frame(width: 22, height: artworkSize)
-        }
-        .padding(.horizontal, horizontalInset)
+    var compactLeading: some View {
+        ArtworkView(
+            nowPlayingViewModel: nowPlayingViewModel,
+            width: artworkSize,
+            height: artworkSize,
+            cornerRadius: artworkCornerRadius,
+            usesFlipAnimation: true
+        )
+    }
+    
+    var compactTrailing: some View {
+        LightweightNowPlayingEqualizerView(
+            isPlaying: resolvedSnapshot.isPlaying,
+            colors: [
+                nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
+                nowPlayingViewModel.artworkPalette.equalizerBaseColor
+            ],
+            barHeight: isNotchlessScreen ? 16 : 18,
+            barWidth: 2.1,
+            spectrumProvider: nowPlayingViewModel.audioSpectrum,
+            useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled
+        )
+        .frame(width: 22, height: artworkSize)
     }
 }
