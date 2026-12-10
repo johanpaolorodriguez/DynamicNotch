@@ -8,6 +8,7 @@ final class NowPlayingViewModel: ObservableObject {
 
     @Published private(set) var snapshot: NowPlayingSnapshot?
     @Published private(set) var artworkImage: NSImage?
+    @Published private(set) var isUsingApplicationIconArtwork = false
     @Published private(set) var artworkPalette = NowPlayingArtworkPalette.fallback
     @Published private(set) var artworkFlipAngle: Double = 0
     @Published private(set) var isArtworkFlipping = false
@@ -21,12 +22,14 @@ final class NowPlayingViewModel: ObservableObject {
     var lyricsRetryDelays: [TimeInterval] = [1.5, 4, 8]
     @Published var event: NowPlayingEvent?
 
+    let audioSpectrum: any AudioSpectrumProviding
     private var service: any NowPlayingMonitoring
     private let audioOutputRouting: any AudioOutputRouting
     private let lyricsProvider: any LyricsProviding
     private let favoritesStore: UserDefaults
     private let detailPollingService: (any NowPlayingDetailPollingConfigurable)?
     private let playbackSourceOpener: any PlaybackSourceOpening
+    private let playbackSourceIconProvider: any PlaybackSourceIconProviding
     private let artworkFlipAnimationDuration: TimeInterval = 0.45
     private let transientSessionGracePeriod: TimeInterval = 0.55
     private var sourceFilter: NowPlayingSourceFilter
@@ -64,9 +67,11 @@ final class NowPlayingViewModel: ObservableObject {
         self.init(
             service: MediaRemoteNowPlayingService(),
             audioOutputRouting: SystemAudioOutputRoutingService(),
+            audioSpectrum: SystemAudioSpectrumService(),
             lyricsProvider: LRCLIBLyricsProvider(),
             favoritesStore: .standard,
             playbackSourceOpener: WorkspacePlaybackSourceOpener(),
+            playbackSourceIconProvider: WorkspacePlaybackSourceIconProvider(),
             sourceFilter: .any
         )
     }
@@ -74,13 +79,16 @@ final class NowPlayingViewModel: ObservableObject {
     init(
         service: any NowPlayingMonitoring,
         audioOutputRouting: (any AudioOutputRouting)? = nil,
+        audioSpectrum: (any AudioSpectrumProviding)? = nil,
         lyricsProvider: (any LyricsProviding)? = nil,
         favoritesStore: UserDefaults = .standard,
         playbackSourceOpener: (any PlaybackSourceOpening)? = nil,
+        playbackSourceIconProvider: (any PlaybackSourceIconProviding)? = nil,
         sourceFilter: NowPlayingSourceFilter = .any
     ) {
         self.service = service
         self.audioOutputRouting = audioOutputRouting ?? InactiveAudioOutputRoutingService()
+        self.audioSpectrum = audioSpectrum ?? InactiveAudioSpectrumService()
         self.lyricsProvider = lyricsProvider ?? CompositeLyricsProvider(providers: [
             LRCLIBLyricsProvider(),
             OvhLyricsProvider()
@@ -88,6 +96,7 @@ final class NowPlayingViewModel: ObservableObject {
         self.favoritesStore = favoritesStore
         self.detailPollingService = service as? any NowPlayingDetailPollingConfigurable
         self.playbackSourceOpener = playbackSourceOpener ?? WorkspacePlaybackSourceOpener()
+        self.playbackSourceIconProvider = playbackSourceIconProvider ?? WorkspacePlaybackSourceIconProvider()
         self.sourceFilter = sourceFilter
         self.service.onSnapshotChange = { [weak self] snapshot in
             guard let self else { return }
@@ -475,6 +484,7 @@ private extension NowPlayingViewModel {
         let previousLyricsKey = snapshot?.lyricsLookupKey
         let newLyricsKey = newSnapshot?.lyricsLookupKey
         let previousArtworkData = snapshot?.artworkData
+        let previousPlaybackSource = snapshot?.playbackSource
 
         if previousTrackKey != newTrackKey {
             cancelPendingArtworkPresentation()
@@ -497,20 +507,12 @@ private extension NowPlayingViewModel {
         }
 
         if !deferArtwork {
-            switch newSnapshot?.artworkData {
-            case let artworkData?:
-                guard previousArtworkData != artworkData || artworkImage == nil else {
-                    break
-                }
-
-                applyArtworkPresentation(artworkData)
-            case nil:
-                if newSnapshot == nil || previousTrackKey != newTrackKey {
-                    cancelPendingArtworkPresentation()
-                    artworkImage = nil
-                    artworkPalette = .fallback
-                }
-            }
+            updateArtworkPresentation(
+                for: newSnapshot,
+                previousArtworkData: previousArtworkData,
+                previousPlaybackSource: previousPlaybackSource,
+                trackChanged: previousTrackKey != newTrackKey
+            )
         }
 
         let isActive = newSnapshot != nil
@@ -684,12 +686,7 @@ private extension NowPlayingViewModel {
         let delay = max(0, artworkSwapDelay - elapsed)
         let workItem = DispatchWorkItem { [weak self] in
             guard let self else { return }
-            if let artworkData = newSnapshot.artworkData {
-                self.applyArtworkPresentation(artworkData)
-            } else {
-                self.artworkImage = nil
-                self.artworkPalette = .fallback
-            }
+            self.applyResolvedArtwork(for: newSnapshot)
         }
 
         artworkPresentationWorkItem = workItem
@@ -701,9 +698,96 @@ private extension NowPlayingViewModel {
         artworkPresentationWorkItem = nil
     }
 
+    func updateArtworkPresentation(
+        for newSnapshot: NowPlayingSnapshot?,
+        previousArtworkData: Data?,
+        previousPlaybackSource: NowPlayingPlaybackSource?,
+        trackChanged: Bool
+    ) {
+        guard let newSnapshot else {
+            clearArtworkPresentation()
+            return
+        }
+
+        if let source = newSnapshot.playbackSource,
+           source.prefersApplicationIconArtwork,
+           let appIcon = playbackSourceIconProvider.icon(for: source) {
+            guard !isUsingApplicationIconArtwork || previousPlaybackSource != source || artworkImage == nil else {
+                return
+            }
+
+            applyApplicationIconPresentation(appIcon)
+            return
+        }
+
+        if let artworkData = newSnapshot.artworkData {
+            guard previousArtworkData != artworkData || isUsingApplicationIconArtwork || artworkImage == nil else {
+                return
+            }
+
+            applyArtworkPresentation(artworkData)
+            return
+        }
+
+        if !trackChanged, !isUsingApplicationIconArtwork, artworkImage != nil {
+            return
+        }
+
+        if let source = newSnapshot.playbackSource,
+           let appIcon = playbackSourceIconProvider.icon(for: source) {
+            guard !isUsingApplicationIconArtwork || previousPlaybackSource != source || artworkImage == nil else {
+                return
+            }
+
+            applyApplicationIconPresentation(appIcon)
+            return
+        }
+
+        if trackChanged || artworkImage == nil {
+            clearArtworkPresentation()
+        }
+    }
+
+    func applyResolvedArtwork(for snapshot: NowPlayingSnapshot) {
+        if let source = snapshot.playbackSource,
+           source.prefersApplicationIconArtwork,
+           let appIcon = playbackSourceIconProvider.icon(for: source) {
+            applyApplicationIconPresentation(appIcon)
+            return
+        }
+
+        if let artworkData = snapshot.artworkData {
+            applyArtworkPresentation(artworkData)
+            return
+        }
+
+        if let source = snapshot.playbackSource,
+           let appIcon = playbackSourceIconProvider.icon(for: source) {
+            applyApplicationIconPresentation(appIcon)
+            return
+        }
+
+        clearArtworkPresentation()
+    }
+
     func applyArtworkPresentation(_ artworkData: Data) {
         cancelPendingArtworkPresentation()
+        isUsingApplicationIconArtwork = false
         artworkImage = NSImage(data: artworkData)
         artworkPalette = NowPlayingArtworkPaletteExtractor.extract(from: artworkData)
+    }
+
+    func applyApplicationIconPresentation(_ appIcon: NSImage) {
+        cancelPendingArtworkPresentation()
+        isUsingApplicationIconArtwork = true
+        artworkImage = appIcon
+        artworkPalette = NowPlayingArtworkPaletteExtractor.extract(from: appIcon)
+    }
+
+    func clearArtworkPresentation() {
+        cancelPendingArtworkPresentation()
+        isUsingApplicationIconArtwork = false
+        artworkImage = nil
+        artworkPalette = .fallback
     }
 }

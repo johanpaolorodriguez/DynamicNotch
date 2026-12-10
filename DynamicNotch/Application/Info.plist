@@ -8,6 +8,8 @@
 	<string>DynamicNotch needs access to your calendar to display upcoming events in the notch.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>DynamicNotch needs access to your calendar to display upcoming events in the notch.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>DynamicNotch needs system audio access to animate the Now Playing visualizer with real-time audio.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -55,7 +55,7 @@ struct LockScreenNowPlayingView: View {
                             nowPlayingViewModel: nowPlayingViewModel,
                             width: 60,
                             height: 60,
-                            cornerRadius: 10,
+                            cornerRadius: 14,
                             usesFlipAnimation: false
                         )
                         .contentShape(Rectangle())
@@ -95,10 +95,12 @@ struct LockScreenNowPlayingView: View {
                     LightweightNowPlayingEqualizerView(
                         isPlaying: snapshot.isPlaying,
                         color: NSColor.white.withAlphaComponent(0.7),
-                        barHeight: 20,
-                        barWidth: 2.2
+                        barHeight: 18,
+                        barWidth: 2.2,
+                        spectrumProvider: nowPlayingViewModel.audioSpectrum,
+                        useLiveAudio: mediaSettings.isNowPlayingLiveVisualizerEnabled
                     )
-                    .frame(width: 13, height: 15)
+                    .frame(width: 23, height: 18)
                 }
                 .padding(.trailing, 5)
             }

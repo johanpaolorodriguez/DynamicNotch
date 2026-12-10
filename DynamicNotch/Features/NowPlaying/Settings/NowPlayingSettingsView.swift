@@ -173,6 +173,18 @@ struct NowPlayingSettingsView: View {
                 ),
                 accessibilityIdentifier: "settings.activities.live.nowPlaying.hideOutputDevice"
             )
+
+            Divider().opacity(0.6)
+
+            SettingsToggleRow(
+                title: "Live Audio Visualizer",
+                description: "Animate the equalizer using real-time system audio instead of a simulated wave.",
+                systemImage: "waveform",
+                color: .pink,
+                iconBadge: false,
+                isOn: $settings.isNowPlayingLiveVisualizerEnabled,
+                accessibilityIdentifier: "settings.activities.live.nowPlaying.liveVisualizer"
+            )
         }
     }
 }

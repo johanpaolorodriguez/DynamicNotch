@@ -91,6 +91,9 @@ final class AppContainer {
             audioOutputRouting: isRunningTests ?
                 InactiveAudioOutputRoutingService() :
                 SystemAudioOutputRoutingService(),
+            audioSpectrum: isRunningTests ?
+                InactiveAudioSpectrumService() :
+                SystemAudioSpectrumService(),
             lyricsProvider: isRunningTests ?
                 InactiveLyricsProvider() :
                 LRCLIBLyricsProvider(),

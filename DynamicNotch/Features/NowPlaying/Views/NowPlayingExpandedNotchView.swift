@@ -79,8 +79,8 @@ struct NowPlayingExpandedNotchView: View {
             )
             controlsSection(snapshot: snapshot, appearance: appearance)
         }
-        .padding(.top, isNotchlessScreen ? 0 : 15)
-        .padding(.horizontal, isNotchlessScreen ? 25 : 55)
+        .padding(.top, isNotchlessScreen ? 0 : 16)
+        .padding(.horizontal, isNotchlessScreen ? 22 : 52)
     }
     
     @ViewBuilder
@@ -91,9 +91,9 @@ struct NowPlayingExpandedNotchView: View {
             }) {
                 ArtworkView(
                     nowPlayingViewModel: nowPlayingViewModel,
-                    width: 55,
-                    height: 55,
-                    cornerRadius: 10,
+                    width: 56,
+                    height: 56,
+                    cornerRadius: 14,
                     usesFlipAnimation: true
                 )
                 .contentShape(Rectangle())
@@ -139,10 +139,12 @@ struct NowPlayingExpandedNotchView: View {
                         nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
                         nowPlayingViewModel.artworkPalette.equalizerBaseColor
                     ],
-                    barHeight: 23,
-                    barWidth: 2.7
+                    barHeight: 20,
+                    barWidth: 2.6,
+                    spectrumProvider: nowPlayingViewModel.audioSpectrum,
+                    useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled
                 )
-                .frame(width: 23, height: 18)
+                .frame(width: 25, height: 20)
             }
         }
     }

@@ -46,24 +46,40 @@ struct ArtworkView: View {
     var body: some View {
         Group {
             if let artworkImage = displayedImage {
-                Image(nsImage: artworkImage)
-                    .resizable()
-                    .interpolation(.high)
-                    .antialiased(true)
-                    .scaledToFill()
-                    .overlay(Color.gray.opacity(darknessOverlayOpacity))
+                if nowPlayingViewModel.isUsingApplicationIconArtwork {
+                    Image(nsImage: artworkImage)
+                        .resizable()
+                        .interpolation(.high)
+                        .antialiased(true)
+                        .scaledToFit()
+                } else {
+                    Image(nsImage: artworkImage)
+                        .resizable()
+                        .interpolation(.high)
+                        .antialiased(true)
+                        .scaledToFill()
+                        .overlay(Color.gray.opacity(darknessOverlayOpacity))
+                        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), style: FillStyle(antialiased: true))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                                .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+                        }
+                }
             } else {
-                RoundedRectangle(cornerRadius: cornerRadius)
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(.gray.opacity(0.2))
                     .overlay {
                         Image(systemName: "music.note")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(.white.opacity(0.6))
                     }
+                    .overlay {
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+                    }
             }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), style: FillStyle(antialiased: true))
         .blur(radius: revealBlur)
         .albumArtFlip(angle: nowPlayingViewModel.artworkFlipAngle, isEnabled: usesFlipAnimation)
         .opacity(artworkOpacity)

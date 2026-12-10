@@ -508,6 +508,114 @@ final class NowPlayingViewModelIntegrationTests: XCTestCase {
 
         XCTAssertFalse(viewModel.isCurrentTrackFavorite)
     }
+
+    func testBrowserAndVideoPlayersPreferApplicationIconOverArtworkData() {
+        let service = FakeNowPlayingService()
+        let firefoxIcon = NSImage(data: makeArtworkData(color: .systemOrange))!
+        let iinaIcon = NSImage(data: makeArtworkData(color: .systemBlue))!
+        let iconProvider = FakePlaybackSourceIconProvider(iconsByBundleIdentifier: [
+            "org.mozilla.firefox": firefoxIcon,
+            "com.colliderli.iina": iinaIcon
+        ])
+        let viewModel = NowPlayingViewModel(
+            service: service,
+            playbackSourceIconProvider: iconProvider
+        )
+        TestLifetime.retain(viewModel)
+        viewModel.startMonitoring()
+
+        let firefoxSource = NowPlayingPlaybackSource(
+            bundleIdentifier: "org.mozilla.firefox",
+            parentBundleIdentifier: nil,
+            processIdentifier: 101
+        )
+        service.publish(
+            makeNowPlayingSnapshot(
+                title: "YouTube Video",
+                artworkData: makeArtworkData(color: .systemRed),
+                playbackSource: firefoxSource
+            )
+        )
+
+        XCTAssertTrue(viewModel.isUsingApplicationIconArtwork)
+        XCTAssertTrue(viewModel.artworkImage === firefoxIcon)
+
+        let iinaSource = NowPlayingPlaybackSource(
+            bundleIdentifier: "com.colliderli.iina",
+            parentBundleIdentifier: nil,
+            processIdentifier: 202
+        )
+        service.publish(
+            makeNowPlayingSnapshot(
+                title: "Movie.mkv",
+                artworkData: makeArtworkData(color: .systemGreen),
+                playbackSource: iinaSource
+            )
+        )
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+
+        XCTAssertTrue(viewModel.isUsingApplicationIconArtwork)
+        XCTAssertTrue(viewModel.artworkImage === iinaIcon)
+    }
+
+    func testMusicAppsKeepMediaArtworkAndFallbackToAppIconWhenMissing() {
+        let service = FakeNowPlayingService()
+        let spotifyIcon = NSImage(data: makeArtworkData(color: .systemGreen))!
+        let iconProvider = FakePlaybackSourceIconProvider(iconsByBundleIdentifier: [
+            "com.spotify.client": spotifyIcon
+        ])
+        let viewModel = NowPlayingViewModel(
+            service: service,
+            playbackSourceIconProvider: iconProvider
+        )
+        TestLifetime.retain(viewModel)
+        viewModel.startMonitoring()
+
+        let spotifySource = NowPlayingPlaybackSource(
+            bundleIdentifier: "com.spotify.client",
+            parentBundleIdentifier: nil,
+            processIdentifier: 303
+        )
+        service.publish(
+            makeNowPlayingSnapshot(
+                title: "Track With Art",
+                artworkData: makeArtworkData(color: .systemPurple),
+                playbackSource: spotifySource
+            )
+        )
+
+        XCTAssertFalse(viewModel.isUsingApplicationIconArtwork)
+        XCTAssertNotNil(viewModel.artworkImage)
+        XCTAssertFalse(viewModel.artworkImage === spotifyIcon)
+
+        service.publish(
+            makeNowPlayingSnapshot(
+                title: "Track Without Art",
+                artworkData: nil,
+                playbackSource: spotifySource
+            )
+        )
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.35))
+
+        XCTAssertTrue(viewModel.isUsingApplicationIconArtwork)
+        XCTAssertTrue(viewModel.artworkImage === spotifyIcon)
+    }
+}
+
+@MainActor
+private final class FakePlaybackSourceIconProvider: PlaybackSourceIconProviding {
+    let iconsByBundleIdentifier: [String: NSImage]
+
+    init(iconsByBundleIdentifier: [String: NSImage]) {
+        self.iconsByBundleIdentifier = iconsByBundleIdentifier
+    }
+
+    func icon(for source: NowPlayingPlaybackSource) -> NSImage? {
+        guard let bundleIdentifier = source.preferredBundleIdentifier else { return nil }
+        return iconsByBundleIdentifier[bundleIdentifier]
+    }
 }
 
 private func makeArtworkData(

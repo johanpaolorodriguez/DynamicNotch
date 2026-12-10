@@ -18,6 +18,9 @@ final class MediaAndFilesSettingsStore: SettingsStoreBase {
     @StoredDefault(key: GeneralSettingsStorage.Keys.nowPlayingOutputDeviceButtonVisible, defaultValue: true)
     var isNowPlayingOutputDeviceButtonVisible: Bool
 
+    @StoredDefault(key: GeneralSettingsStorage.Keys.nowPlayingLiveVisualizerEnabled, defaultValue: true)
+    var isNowPlayingLiveVisualizerEnabled: Bool
+
     @StoredDefault(key: GeneralSettingsStorage.Keys.nowPlayingArtwork3DEffectEnabled, defaultValue: true)
     var isNowPlayingArtwork3DEffectEnabled: Bool
 
@@ -89,6 +92,7 @@ final class MediaAndFilesSettingsStore: SettingsStoreBase {
         isNowPlayingLiveActivityEnabled = defaultBool(for: GeneralSettingsStorage.Keys.nowPlayingLiveActivityEnabled)
         isNowPlayingFavoriteButtonVisible = defaultBool(for: GeneralSettingsStorage.Keys.nowPlayingFavoriteButtonVisible)
         isNowPlayingOutputDeviceButtonVisible = defaultBool(for: GeneralSettingsStorage.Keys.nowPlayingOutputDeviceButtonVisible)
+        isNowPlayingLiveVisualizerEnabled = defaultBool(for: GeneralSettingsStorage.Keys.nowPlayingLiveVisualizerEnabled)
         isNowPlayingArtwork3DEffectEnabled = defaultBool(for: GeneralSettingsStorage.Keys.nowPlayingArtwork3DEffectEnabled)
         isNowPlayingPauseHideTimerEnabled = defaultBool(for: GeneralSettingsStorage.Keys.nowPlayingPauseHideTimerEnabled)
         nowPlayingPauseHideDelay = defaultInt(for: GeneralSettingsStorage.Keys.nowPlayingPauseHideDelay)

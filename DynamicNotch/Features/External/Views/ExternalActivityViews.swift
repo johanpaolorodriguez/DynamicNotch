@@ -11,22 +11,38 @@ struct ExternalActivityCompactView: View {
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     let payload: ExternalActivityPayload
 
+    private var capItemSize: CGFloat {
+        isNotchlessScreen ? 18 : 19
+    }
+
+    private var horizontalInset: CGFloat {
+        // Match Apple's Dynamic Island concentric cap inset so leading/trailing gaps
+        // match the top/bottom vertical inset around the cap circles.
+        isNotchlessScreen ? 5.5 : 14.scaled(by: scale)
+    }
+
     var body: some View {
         HStack {
-            HStack(spacing: 6) {
-                ExternalActivityIcon(payload: payload, size: isNotchlessScreen ? 16 : 18, symbolSize: 13)
+            HStack(spacing: 5) {
+                ExternalActivityIcon(
+                    payload: payload,
+                    size: capItemSize,
+                    symbolSize: 13,
+                    cornerRadius: capItemSize / 2
+                )
                 Text(verbatim: payload.title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
             }
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 if !payload.value.isEmpty {
                     Text(verbatim: payload.value)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(payload.tint.gradient)
                         .lineLimit(1)
@@ -36,14 +52,13 @@ struct ExternalActivityCompactView: View {
                     ExternalProgressRing(
                         progress: progress,
                         tint: payload.tint,
-                        size: isNotchlessScreen ? 16 : 18,
+                        size: capItemSize,
                         lineWidth: isNotchlessScreen ? 2.2 : 2.4
                     )
                 }
             }
         }
-        .padding(.leading, isNotchlessScreen ? 9.scaled(by: scale) : 15.scaled(by: scale))
-        .padding(.trailing, isNotchlessScreen ? 7.scaled(by: scale) : 15.scaled(by: scale))
+        .padding(.horizontal, horizontalInset)
     }
 }
 
@@ -53,9 +68,13 @@ struct ExternalActivityExpandedView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                ExternalActivityIcon(payload: payload, size: 18, symbolSize: 14)
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+            HStack(alignment: .center, spacing: 6) {
+                ExternalActivityIcon(
+                    payload: payload,
+                    size: 20,
+                    symbolSize: 14,
+                    cornerRadius: 7
+                )
                 Text(verbatim: payload.title)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
@@ -89,8 +108,8 @@ struct ExternalActivityExpandedView: View {
                 .animation(.spring(response: 0.48, dampingFraction: 0.76), value: progress)
             }
         }
-        .padding(.top, isNotchlessScreen ? 0 : 30)
-        .padding(.horizontal, isNotchlessScreen ? 25 : 45)
+        .padding(.top, isNotchlessScreen ? 0 : 28)
+        .padding(.horizontal, isNotchlessScreen ? 20 : 45)
         .frame(maxHeight: .infinity, alignment: isNotchlessScreen ? .center : .top)
     }
 }
@@ -113,8 +132,7 @@ struct ExternalAlertView: View {
                     .foregroundStyle(payload.tint.gradient)
                     .lineLimit(1)
             }
-            .padding(.leading, isNotchlessScreen ? 7.scaled(by: scale) : 16.scaled(by: scale))
-            .padding(.trailing, isNotchlessScreen ? 6.scaled(by: scale) : 16.scaled(by: scale))
+            .padding(.horizontal, isNotchlessScreen ? 10.scaled(by: scale) : 16.scaled(by: scale))
         } else {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
@@ -141,12 +159,19 @@ struct ExternalAlertView: View {
                 if let appIcon = ExternalActivityIcon.appIcon(for: payload.app) {
                     Image(nsImage: appIcon)
                         .resizable()
-                        .frame(width: 45, height: 45)
+                        .interpolation(.high)
+                        .scaleEffect(ExternalActivityIcon.macOSIconOpticalScale)
+                        .frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+                        }
                 } else if !payload.icon.isEmpty {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 30)
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .fill(payload.tint.opacity(0.2))
-                            .frame(width: 45, height: 45)
+                            .frame(width: 44, height: 44)
                         Image(systemName: payload.icon)
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(payload.tint.gradient)
@@ -154,8 +179,7 @@ struct ExternalAlertView: View {
                 }
             }
             .padding(.top, isNotchlessScreen ? 0 : 30)
-            .padding(.leading, isNotchlessScreen ? 25 : 45)
-            .padding(.trailing, isNotchlessScreen ? 15 : 40)
+            .padding(.horizontal, isNotchlessScreen ? 22 : 42)
         }
     }
 }
@@ -169,8 +193,9 @@ struct ExternalProgressRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(tint.opacity(0.3), lineWidth: lineWidth)
+                .strokeBorder(tint.opacity(0.3), lineWidth: lineWidth)
             Circle()
+                .inset(by: lineWidth / 2)
                 .trim(from: 0, to: progress)
                 .stroke(tint.gradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
@@ -182,19 +207,44 @@ struct ExternalProgressRing: View {
 
 /// The sender's app icon when `app` names one, else its SF Symbol, else nothing.
 struct ExternalActivityIcon: View {
+    /// Compensates for the ~10% transparent padding baked into standard macOS `.icns` app icons
+    /// so the visible icon matches adjacent glyphs and concentric rings.
+    static let macOSIconOpticalScale: CGFloat = 1.22
+
     let payload: ExternalActivityPayload
     let size: CGFloat
     let symbolSize: CGFloat
+    let cornerRadius: CGFloat
+
+    init(
+        payload: ExternalActivityPayload,
+        size: CGFloat,
+        symbolSize: CGFloat,
+        cornerRadius: CGFloat? = nil
+    ) {
+        self.payload = payload
+        self.size = size
+        self.symbolSize = symbolSize
+        self.cornerRadius = cornerRadius ?? (size * 0.25)
+    }
 
     var body: some View {
         if let appIcon = Self.appIcon(for: payload.app) {
             Image(nsImage: appIcon)
                 .resizable()
+                .interpolation(.high)
+                .scaleEffect(Self.macOSIconOpticalScale)
                 .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(.white.opacity(0.14), lineWidth: 0.5)
+                }
         } else if !payload.icon.isEmpty {
             Image(systemName: payload.icon)
                 .font(.system(size: symbolSize, weight: .semibold))
                 .foregroundStyle(payload.tint.gradient)
+                .frame(width: size, height: size)
         }
     }
 

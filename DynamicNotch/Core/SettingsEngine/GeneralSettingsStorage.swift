@@ -52,6 +52,7 @@ enum GeneralSettingsStorage {
         static let closeAtFocusLiveActivityEnabled = "settings.nowPlaying.closeAtFocus"
         static let nowPlayingFavoriteButtonVisible = "settings.nowPlaying.favoriteButtonVisible"
         static let nowPlayingOutputDeviceButtonVisible = "settings.nowPlaying.outputDeviceButtonVisible"
+        static let nowPlayingLiveVisualizerEnabled = "settings.nowPlaying.liveVisualizerEnabled"
         static let nowPlayingArtwork3DEffectEnabled = "settings.nowPlaying.artwork3DEffectEnabled"
         static let nowPlayingPauseHideTimerEnabled = "settings.nowPlaying.pauseHideTimerEnabled"
         static let nowPlayingPauseHideDelay = "settings.nowPlaying.pauseHideDelay"
@@ -178,6 +179,7 @@ enum GeneralSettingsStorage {
         Keys.closeAtFocusLiveActivityEnabled: true,
         Keys.nowPlayingFavoriteButtonVisible: true,
         Keys.nowPlayingOutputDeviceButtonVisible: true,
+        Keys.nowPlayingLiveVisualizerEnabled: true,
         Keys.nowPlayingArtwork3DEffectEnabled: true,
         Keys.nowPlayingPauseHideTimerEnabled: true,
         Keys.nowPlayingPauseHideDelay: 5,

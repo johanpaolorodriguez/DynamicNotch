@@ -46,6 +46,18 @@ enum NowPlayingArtworkPaletteExtractor {
         return normalizePalette(from: averageColor)
     }
 
+    static func extract(from image: NSImage?) -> NowPlayingArtworkPalette {
+        guard
+            let image,
+            let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+            let averageColor = averageColor(from: CIImage(cgImage: cgImage))
+        else {
+            return .fallback
+        }
+
+        return normalizePalette(from: averageColor)
+    }
+
     private static func averageColor(from image: CIImage) -> NSColor? {
         let extent = image.extent.integral
         guard !extent.isEmpty else { return nil }

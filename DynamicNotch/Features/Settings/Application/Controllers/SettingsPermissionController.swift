@@ -1,4 +1,5 @@
 import Combine
+import CoreAudio
 import CoreBluetooth
 import Foundation
 internal import AppKit
@@ -19,6 +20,7 @@ enum Kind: String {
     case calendar
     case fullDiskAccess
     case automation
+    case systemAudio
 }
 
 struct PermissionItem: Identifiable {
@@ -78,12 +80,14 @@ final class SettingsPermissionController: NSObject, ObservableObject, CBCentralM
     @Published private(set) var calendarAuthorization: EKAuthorizationStatus
     @Published private(set) var isFullDiskAccessGranted: Bool
     @Published private(set) var isAutomationAccessGranted: Bool
+    @Published private(set) var isSystemAudioAccessGranted: Bool
 
     private var didPromptForAccessibility = false
     private var didPromptForPostEventAccess = false
     private var didPromptForCameraAccess = false
     private var didPromptForCalendarAccess = false
     private var didPromptForAutomationAccess = false
+    private var didPromptForSystemAudioAccess = false
     private var bluetoothPermissionRequester: CBCentralManager?
     private var cancellables = Set<AnyCancellable>()
 
@@ -105,6 +109,9 @@ final class SettingsPermissionController: NSObject, ObservableObject, CBCentralM
     private static let automationPrivacySettingsURL = URL(
         string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation"
     )
+    private static let systemAudioPrivacySettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture"
+    )
 
     init(notificationCenter: NotificationCenter = .default) {
         self.bluetoothAuthorization = Self.currentBluetoothAuthorizationStatus()
@@ -114,6 +121,7 @@ final class SettingsPermissionController: NSObject, ObservableObject, CBCentralM
         self.calendarAuthorization = EKEventStore.authorizationStatus(for: .event)
         self.isFullDiskAccessGranted = FullDiskAccessAuthorization.hasPermission()
         self.isAutomationAccessGranted = Self.currentAutomationAccessState()
+        self.isSystemAudioAccessGranted = SystemAudioSpectrumService.hasConfirmedCaptureAccess
 
         super.init()
 
@@ -133,6 +141,7 @@ final class SettingsPermissionController: NSObject, ObservableObject, CBCentralM
         calendarAuthorization = EKEventStore.authorizationStatus(for: .event)
         isFullDiskAccessGranted = FullDiskAccessAuthorization.hasPermission()
         isAutomationAccessGranted = Self.currentAutomationAccessState()
+        isSystemAudioAccessGranted = SystemAudioSpectrumService.hasConfirmedCaptureAccess
     }
 
     var permissionItems: [PermissionItem] {
@@ -250,6 +259,26 @@ final class SettingsPermissionController: NSObject, ObservableObject, CBCentralM
                     didPromptForAutomationAccess ? "Open Privacy Settings" : "Grant Access"
                 ),
                 accessibilityIdentifier: "settings.permissions.automation"
+            ),
+            PermissionItem(
+                kind: .systemAudio,
+                titleKey: "settings.permissions.systemAudio.title",
+                fallbackTitle: "System Audio Recording",
+                descriptionKey: "settings.permissions.systemAudio.description",
+                fallbackDescription: "Allow system audio access so the Now Playing equalizer reacts to real-time music.",
+                assetImageName: nil,
+                systemImage: "waveform",
+                tintColor: .pink,
+                isGranted: isSystemAudioAccessGranted,
+                actionTitleKey: isSystemAudioAccessGranted ? nil : (
+                    didPromptForSystemAudioAccess ?
+                    "settings.permissions.action.openPrivacySettings" :
+                    "settings.permissions.action.grantAccess"
+                ),
+                fallbackActionTitle: isSystemAudioAccessGranted ? nil : (
+                    didPromptForSystemAudioAccess ? "Open Privacy Settings" : "Grant Access"
+                ),
+                accessibilityIdentifier: "settings.permissions.systemAudio"
             )
         ]
     }
@@ -270,6 +299,8 @@ final class SettingsPermissionController: NSObject, ObservableObject, CBCentralM
             Self.openFullDiskAccessPrivacySettings()
         case .automation:
             requestAutomationAccess()
+        case .systemAudio:
+            requestSystemAudioAccess()
         }
     }
 
@@ -547,5 +578,27 @@ final class SettingsPermissionController: NSObject, ObservableObject, CBCentralM
 
     private static func currentBluetoothAuthorizationStatus() -> CBManagerAuthorization {
         CBManager.authorization
+    }
+
+    private func requestSystemAudioAccess() {
+        guard !AppEnvironment.isRunningTests else { return }
+        if SystemAudioSpectrumService.hasConfirmedCaptureAccess {
+            refresh()
+            return
+        }
+
+        if !didPromptForSystemAudioAccess {
+            didPromptForSystemAudioAccess = true
+            _ = SystemAudioSpectrumService.probeCaptureAccess()
+        } else {
+            Self.openSystemAudioPrivacySettings()
+        }
+
+        refresh()
+    }
+
+    private static func openSystemAudioPrivacySettings() {
+        guard let systemAudioPrivacySettingsURL else { return }
+        NSWorkspace.shared.open(systemAudioPrivacySettingsURL)
     }
 }

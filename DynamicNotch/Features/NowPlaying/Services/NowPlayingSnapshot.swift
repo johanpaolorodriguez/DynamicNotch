@@ -79,6 +79,48 @@ struct NowPlayingPlaybackSource: Equatable, Sendable {
             return false
         }
     }
+
+    var prefersApplicationIconArtwork: Bool {
+        let identifiers = [
+            parentBundleIdentifier?.trimmed.lowercased(),
+            bundleIdentifier?.trimmed.lowercased()
+        ].compactMap { $0 }
+
+        return identifiers.contains { Self.applicationIconPreferredBundleIdentifiers.contains($0) }
+    }
+
+    private static let applicationIconPreferredBundleIdentifiers: Set<String> = [
+        // Browsers
+        "org.mozilla.firefox",
+        "org.mozilla.firefoxdeveloperedition",
+        "org.mozilla.nightly",
+        "org.mozilla.floorp",
+        "app.zen-browser.zen",
+        "com.apple.safari",
+        "com.apple.safaritechnologypreview",
+        "com.apple.webkit.webcontent",
+        "com.google.chrome",
+        "com.google.chrome.beta",
+        "com.google.chrome.canary",
+        "com.brave.browser",
+        "com.microsoft.edgemac",
+        "com.operasoftware.opera",
+        "com.vivaldi.vivaldi",
+        "company.thebrowser.browser",
+        "company.thebrowser.dia",
+        "org.chromium.chromium",
+        "com.kagi.kagimacos",
+        "com.sigmaos.sigmaos.macos",
+        // Video players
+        "com.colliderli.iina",
+        "org.videolan.vlc",
+        "com.apple.quicktimeplayerx",
+        "com.firecore.infuse",
+        "io.mpv",
+        "com.eltima.elmedia6",
+        "com.movist.movist",
+        "com.movist.movistpro"
+    ]
 }
 
 struct NowPlayingSnapshot: Equatable, Sendable {

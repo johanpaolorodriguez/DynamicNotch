@@ -36,7 +36,7 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
     }
 
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.5
+        baseHeight * 0.3
     }
 
     @MainActor

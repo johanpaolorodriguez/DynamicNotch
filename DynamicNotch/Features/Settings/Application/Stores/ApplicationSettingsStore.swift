@@ -186,6 +186,9 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
     }
 
     override init(defaults: UserDefaults) {
+        // Register defaults before reading them; super.init registers too late,
+        // which made launch-at-login read false and unregister on every launch.
+        defaults.register(defaults: GeneralSettingsStorage.defaultValues)
         self.isLaunchAtLoginEnabled = defaults.bool(forKey: GeneralSettingsStorage.Keys.launchAtLogin)
         self.notchWidth = min(5, max(-5, defaults.integer(forKey: GeneralSettingsStorage.Keys.notchWidth)))
         self.notchHeight = min(1, max(-1, defaults.integer(forKey: GeneralSettingsStorage.Keys.notchHeight)))

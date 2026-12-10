@@ -7,21 +7,43 @@ struct LightweightNowPlayingEqualizerView: NSViewRepresentable {
     let barHeight: CGFloat
     let barWidth: CGFloat
     let cornerRadius: CGFloat?
+    let spectrumProvider: (any AudioSpectrumProviding)?
+    let useLiveAudio: Bool
 
-    init(isPlaying: Bool, colors: [NSColor], barHeight: CGFloat = 16, barWidth: CGFloat = 2, cornerRadius: CGFloat? = nil) {
+    init(
+        isPlaying: Bool,
+        colors: [NSColor],
+        barHeight: CGFloat = 16,
+        barWidth: CGFloat = 2,
+        cornerRadius: CGFloat? = nil,
+        spectrumProvider: (any AudioSpectrumProviding)? = nil,
+        useLiveAudio: Bool = false
+    ) {
         self.isPlaying = isPlaying
         self.colors = colors
         self.barHeight = barHeight
         self.barWidth = barWidth
         self.cornerRadius = cornerRadius
+        self.spectrumProvider = spectrumProvider
+        self.useLiveAudio = useLiveAudio
     }
 
-    init(isPlaying: Bool, color: NSColor, barHeight: CGFloat = 16, barWidth: CGFloat = 2, cornerRadius: CGFloat? = nil) {
+    init(
+        isPlaying: Bool,
+        color: NSColor,
+        barHeight: CGFloat = 16,
+        barWidth: CGFloat = 2,
+        cornerRadius: CGFloat? = nil,
+        spectrumProvider: (any AudioSpectrumProviding)? = nil,
+        useLiveAudio: Bool = false
+    ) {
         self.isPlaying = isPlaying
         self.colors = [color]
         self.barHeight = barHeight
         self.barWidth = barWidth
         self.cornerRadius = cornerRadius
+        self.spectrumProvider = spectrumProvider
+        self.useLiveAudio = useLiveAudio
     }
 
     func makeNSView(context: Context) -> LightweightNowPlayingEqualizerNSView {
@@ -30,6 +52,7 @@ struct LightweightNowPlayingEqualizerView: NSViewRepresentable {
         view.setBarWidth(barWidth)
         view.setCornerRadius(cornerRadius)
         view.setColors(colors)
+        view.setSpectrumConfiguration(provider: spectrumProvider, useLiveAudio: useLiveAudio)
         view.setPlaying(isPlaying)
         return view
     }
@@ -39,6 +62,7 @@ struct LightweightNowPlayingEqualizerView: NSViewRepresentable {
         nsView.setBarWidth(barWidth)
         nsView.setCornerRadius(cornerRadius)
         nsView.setColors(colors)
+        nsView.setSpectrumConfiguration(provider: spectrumProvider, useLiveAudio: useLiveAudio)
         nsView.setPlaying(isPlaying)
     }
     
@@ -70,6 +94,12 @@ final class LightweightNowPlayingEqualizerNSView: NSView {
     private var windowObservers: [NSObjectProtocol] = []
     private var workspaceObservers: [NSObjectProtocol] = []
     private var isScreenAsleep = false
+    private weak var spectrumProvider: (any AudioSpectrumProviding)?
+    private var useLiveAudio = false
+    private let consumerID = UUID()
+    private var isSubscribedToSpectrum = false
+    private var isLiveSpectrumActive = false
+    private var didFallbackFromLiveSpectrum = false
     
     override var intrinsicContentSize: NSSize {
         NSSize(width: CGFloat(Metrics.barCount) * barWidth + CGFloat(Metrics.barCount - 1) * Metrics.barSpacing, height: barHeight)
@@ -88,6 +118,13 @@ final class LightweightNowPlayingEqualizerNSView: NSView {
     deinit {
         removeWorkspaceObservers()
         removeWindowObservers()
+        if isSubscribedToSpectrum {
+            let id = consumerID
+            let provider = spectrumProvider
+            Task { @MainActor in
+                provider?.removeConsumer(id)
+            }
+        }
         stop()
     }
     
@@ -113,6 +150,24 @@ final class LightweightNowPlayingEqualizerNSView: NSView {
         guard isPlaying != playing else { return }
         
         isPlaying = playing
+        if playing {
+            didFallbackFromLiveSpectrum = false
+        }
+        syncAnimationState()
+    }
+
+    func setSpectrumConfiguration(provider: (any AudioSpectrumProviding)?, useLiveAudio: Bool) {
+        let providerChanged = spectrumProvider !== provider
+        let modeChanged = self.useLiveAudio != useLiveAudio
+        guard providerChanged || modeChanged else { return }
+
+        if providerChanged && isSubscribedToSpectrum {
+            unsubscribeFromSpectrum()
+        }
+
+        spectrumProvider = provider
+        self.useLiveAudio = useLiveAudio
+        didFallbackFromLiveSpectrum = false
         syncAnimationState()
     }
     
@@ -193,6 +248,8 @@ final class LightweightNowPlayingEqualizerNSView: NSView {
     }
     
     func stop(animated: Bool = false) {
+        unsubscribeFromSpectrum()
+        isLiveSpectrumActive = false
         guard isAnimating || isPlaying else {
             resetBars(animated: animated)
             return
@@ -304,7 +361,7 @@ private extension LightweightNowPlayingEqualizerNSView {
                 barLayer.position = CGPoint(x: x + barWidth / 2, y: centerY)
                 barLayer.cornerRadius = resolvedRadius
                 barLayer.cornerCurve = .continuous
-                if !isAnimating {
+                if !isAnimating && !isLiveSpectrumActive {
                     barLayer.transform = CATransform3DIdentity
                 }
             }
@@ -333,8 +390,93 @@ private extension LightweightNowPlayingEqualizerNSView {
             stop(animated: true)
             return
         }
-        
+
+        if useLiveAudio, let spectrumProvider, !didFallbackFromLiveSpectrum {
+            if isAnimating {
+                isAnimating = false
+                barLayers.forEach { $0.removeAnimation(forKey: "dynamicNotch.scaleY") }
+            }
+            prepareLiveBarsIfNeeded()
+            subscribeToSpectrum(spectrumProvider)
+            return
+        }
+
+        unsubscribeFromSpectrum()
+        isLiveSpectrumActive = false
         start()
+    }
+
+    func prepareLiveBarsIfNeeded() {
+        guard !isLiveSpectrumActive else { return }
+        isLiveSpectrumActive = true
+
+        let resolvedRadius = customCornerRadius ?? (barWidth / 2.0)
+        let minScale = minimumPlayingScale
+
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(Metrics.transitionDuration)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+
+        for barLayer in barLayers {
+            barLayer.removeAnimation(forKey: "dynamicNotch.scaleY")
+            barLayer.bounds = CGRect(x: 0, y: 0, width: barWidth, height: barHeight)
+            barLayer.cornerRadius = resolvedRadius
+            barLayer.cornerCurve = .continuous
+            barLayer.transform = CATransform3DMakeScale(1, minScale, 1)
+        }
+
+        CATransaction.commit()
+    }
+
+    func subscribeToSpectrum(_ provider: any AudioSpectrumProviding) {
+        guard !isSubscribedToSpectrum else { return }
+        isSubscribedToSpectrum = true
+        provider.addConsumer(consumerID) { [weak self] update in
+            self?.handleSpectrumUpdate(update)
+        }
+    }
+
+    func unsubscribeFromSpectrum() {
+        guard isSubscribedToSpectrum else { return }
+        isSubscribedToSpectrum = false
+        spectrumProvider?.removeConsumer(consumerID)
+    }
+
+    func handleSpectrumUpdate(_ update: AudioSpectrumUpdate) {
+        guard isInVisibleWindow, isPlaying, useLiveAudio else { return }
+
+        switch update {
+        case .levels(let levels):
+            prepareLiveBarsIfNeeded()
+            applyLiveLevels(levels)
+        case .unavailable:
+            didFallbackFromLiveSpectrum = true
+            unsubscribeFromSpectrum()
+            isLiveSpectrumActive = false
+            start()
+        }
+    }
+
+    func applyLiveLevels(_ levels: [CGFloat]) {
+        guard !barLayers.isEmpty else { return }
+        let minScale = minimumPlayingScale
+        let scaleRange = max(1.0 - minScale, 0.05)
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+
+        for (index, barLayer) in barLayers.enumerated() {
+            let level: CGFloat
+            if index < levels.count {
+                level = min(max(levels[index], 0), 1)
+            } else {
+                level = 0
+            }
+            let scale = minScale + scaleRange * level
+            barLayer.transform = CATransform3DMakeScale(1, scale, 1)
+        }
+
+        CATransaction.commit()
     }
     
     func start() {

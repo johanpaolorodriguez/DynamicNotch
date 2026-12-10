@@ -27,14 +27,28 @@ struct NowPlayingMinimalNotchView: View {
         )
     }
     
+    private var artworkSize: CGFloat {
+        isNotchlessScreen ? 19 : 22
+    }
+
+    private var artworkCornerRadius: CGFloat {
+        // Concentric with the outer capsule cap (R=15.5pt, inset=6pt -> r=9.5pt) on Dynamic Island,
+        // and concentric continuous squircle on notched displays.
+        isNotchlessScreen ? artworkSize / 2 : 6
+    }
+
+    private var horizontalInset: CGFloat {
+        isNotchlessScreen ? 6.scaled(by: scale) : 14.scaled(by: scale)
+    }
+
     var body: some View {
         let snapshot = resolvedSnapshot
         HStack {
             ArtworkView(
                 nowPlayingViewModel: nowPlayingViewModel,
-                width: isNotchlessScreen ? 20 : 22,
-                height: isNotchlessScreen ? 20 : 22,
-                cornerRadius: 5,
+                width: artworkSize,
+                height: artworkSize,
+                cornerRadius: artworkCornerRadius,
                 usesFlipAnimation: true
             )
             
@@ -47,11 +61,12 @@ struct NowPlayingMinimalNotchView: View {
                     nowPlayingViewModel.artworkPalette.equalizerBaseColor
                 ],
                 barHeight: isNotchlessScreen ? 16 : 18,
-                barWidth: 2.1
+                barWidth: 2.1,
+                spectrumProvider: nowPlayingViewModel.audioSpectrum,
+                useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled
             )
-            .frame(width: 18, height: 18)
+            .frame(width: 22, height: artworkSize)
         }
-        .padding(.leading, isNotchlessScreen ? 7.scaled(by: scale) : 14.scaled(by: scale))
-        .padding(.trailing, isNotchlessScreen ? 9.scaled(by: scale) : 16.scaled(by: scale))
+        .padding(.horizontal, horizontalInset)
     }
 }
