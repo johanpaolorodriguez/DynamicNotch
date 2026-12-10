@@ -105,6 +105,28 @@ extension AppDelegate {
             .store(in: &cancellables)
     }
 
+    /// Keeps every overlay panel (notch, HUDs, lock screen) out of screenshots and recordings
+    /// while the setting is on. Settings and other regular windows stay capturable.
+    func observeScreenCaptureVisibility() {
+        settingsViewModel.application.$isHiddenFromScreenCaptureEnabled
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                self?.applyScreenCaptureVisibility()
+            }
+            .store(in: &cancellables)
+    }
+
+    func applyScreenCaptureVisibility() {
+        OverlayPanelFactory.hidesFromScreenCapture = settingsViewModel.application.isHiddenFromScreenCaptureEnabled
+        let sharingType = OverlayPanelFactory.sharingType
+        for window in NSApp.windows where window is NSPanel && window.styleMask.contains(.borderless) {
+            if window.sharingType != sharingType {
+                window.sharingType = sharingType
+            }
+        }
+    }
+
     func observeFullscreenVisibilityChanges() {
         Publishers.CombineLatest3(
             settingsViewModel.application.$isNotchHiddenInFullscreenEnabled.removeDuplicates(),

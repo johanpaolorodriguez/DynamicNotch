@@ -62,6 +62,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         observeDisplayLocationChanges()
         observeFullscreenVisibilityChanges()
+        observeScreenCaptureVisibility()
         observeDockIconVisibilityChanges()
         observeHUDConfigurationChanges()
         observeFeatureMonitoringChanges()

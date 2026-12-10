@@ -8,6 +8,13 @@
 import SwiftUI
 
 enum OverlayPanelFactory {
+    /// Mirrors the Hide from Screen Capture setting so panels created later start out hidden too.
+    @MainActor static var hidesFromScreenCapture = true
+
+    @MainActor static var sharingType: NSWindow.SharingType {
+        hidesFromScreenCapture ? .none : .readOnly
+    }
+
     static func collectionBehavior(includesFullscreenAuxiliary: Bool = true) -> NSWindow.CollectionBehavior {
         var behavior: NSWindow.CollectionBehavior = [
             .canJoinAllSpaces,
@@ -53,5 +60,8 @@ enum OverlayPanelFactory {
         window.level = level
         window.collectionBehavior = collectionBehavior()
         window.acceptsMouseMovedEvents = true
+        MainActor.assumeIsolated {
+            window.sharingType = sharingType
+        }
     }
 }

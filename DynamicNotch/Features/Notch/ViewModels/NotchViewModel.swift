@@ -458,6 +458,13 @@ final class NotchViewModel: ObservableObject, NotchCommandDispatching {
         engine.dismissActiveContent()
     }
 
+    /// Shows the next stacked live activity; false when there is nothing to cycle to.
+    @discardableResult
+    func cycleLiveActivity() -> Bool {
+        guard !isLocked, !notchModel.isLiveActivityExpanded else { return false }
+        return engine.cycleLiveActivity()
+    }
+
     func restoreDismissedContent() {
         if isLocked || isExpandedPresentation || notchModel.isLiveActivityExpanded {
             resetSwipeStretch()

@@ -63,7 +63,22 @@ struct LowPowerNotchView: View {
                 .font(.system(size: 13))
                 .fontWeight(.semibold)
                 .foregroundStyle(batteryColor)
+
+            if let remaining = formattedTimeRemaining {
+                Text(remaining)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.gray.opacity(0.7))
+                    .lineLimit(1)
+            }
         }
+    }
+
+    /// "1h 05m left" / "24m left", from macOS's estimate; nil while it is still calculating.
+    private var formattedTimeRemaining: String? {
+        guard let seconds = powerService.timeRemaining else { return nil }
+        let minutes = Int(seconds / 60)
+        let text = minutes >= 60 ? String(format: "%dh %02dm", minutes / 60, minutes % 60) : "\(minutes)m"
+        return locale.dnFormat("notch.battery.detail.timeLeft", fallback: "%@ left", text)
     }
     
     @ViewBuilder

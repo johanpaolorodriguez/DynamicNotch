@@ -216878,6 +216878,28 @@
           }
         }
       }
+    },
+    "settings.notch.display.hideFromScreenCapture.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide from Screen Capture"
+          }
+        }
+      }
+    },
+    "settings.notch.display.hideFromScreenCapture.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave the notch and its HUDs out of screenshots, screen recordings and screen sharing."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

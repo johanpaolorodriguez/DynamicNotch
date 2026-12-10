@@ -7,6 +7,9 @@ final class PowerService: ObservableObject {
     @Published private(set) var batteryLevel: Int = 0
     @Published var isCharging: Bool = false
     @Published var isLowPowerMode: Bool = false
+    /// macOS's estimate of the time left on battery, in seconds; nil on AC or while it is still
+    /// calculating (the first minute or so after unplugging).
+    @Published private(set) var timeRemaining: TimeInterval?
     
     private var runLoopSource: CFRunLoopSource?
     private let startMonitoring: Bool
@@ -57,6 +60,8 @@ final class PowerService: ObservableObject {
         self.onACPower = acPower
         self.batteryLevel = max(0, min(levelPercent, 100))
         self.isCharging = charging
+        let estimate = IOPSGetTimeRemainingEstimate()
+        self.timeRemaining = (!acPower && estimate > 0) ? estimate : nil
         powerStateChangeHandler?(self.onACPower, self.batteryLevel)
     }
     

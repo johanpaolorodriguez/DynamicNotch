@@ -12,7 +12,9 @@
 //  or a distributed notification named `com.dynamicnotch.external` whose userInfo holds the same keys
 //  plus `action` (activity | alert | end). Keys: id (required), title, value, detail, icon (SF Symbol),
 //  app (bundle id, name or path; its icon replaces `icon`), tint (color name or hex), progress (0...1),
-//  priority (activities), duration (alerts, seconds).
+//  priority (activities), duration (alerts, seconds), open (URL, path or app, opened on click) and
+//  run (shell command run on click; distributed notification only). With open or run set, a click
+//  runs the action instead of expanding, and dismisses an alert.
 //
 
 internal import AppKit
@@ -41,7 +43,7 @@ final class ExternalActivityService {
                 fields[key] = (value as? String) ?? "\(value)"
             }
             MainActor.assumeIsolated {
-                guard let payload = ExternalActivityPayload(fields: fields) else { return }
+                guard let payload = ExternalActivityPayload(fields: fields, allowsRun: true) else { return }
                 self?.handle(payload)
             }
         }
@@ -73,6 +75,40 @@ final class ExternalActivityService {
             ))
         case .end:
             notchViewModel.send(.hideLiveActivity(id: payload.contentID))
+        }
+    }
+
+    /// Runs the click action of `payload`: `run` first, then `open`.
+    static func performClickAction(of payload: ExternalActivityPayload) {
+        if !payload.run.isEmpty {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+            process.arguments = ["-lc", payload.run]
+            process.standardInput = FileHandle.nullDevice
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try? process.run()
+        }
+        guard !payload.open.isEmpty else { return }
+        let target = payload.open
+        let workspace = NSWorkspace.shared
+        if target.contains("://"), let url = URL(string: target) {
+            workspace.open(url)
+        } else if target.hasPrefix("/") || target.hasPrefix("~") {
+            let path = (target as NSString).expandingTildeInPath
+            if path.hasSuffix(".app") {
+                workspace.openApplication(at: URL(fileURLWithPath: path), configuration: .init(), completionHandler: nil)
+            } else {
+                workspace.open(URL(fileURLWithPath: path))
+            }
+        } else if ApplicationActivator.shared.openOrActivate(bundleIdentifier: target) {
+            return
+        } else if let app = workspace.runningApplications.first(where: {
+            $0.localizedName?.caseInsensitiveCompare(target) == .orderedSame
+        }) {
+            ApplicationActivator.shared.openOrActivate(application: app)
+        } else if let path = workspace.fullPath(forApplication: target) {
+            workspace.openApplication(at: URL(fileURLWithPath: path), configuration: .init(), completionHandler: nil)
         }
     }
 }

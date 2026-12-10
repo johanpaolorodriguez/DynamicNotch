@@ -26,7 +26,10 @@ struct NotchSwipeDismissModifier: ViewModifier {
                     }
                 },
                 onSwipeHorizontalDismiss: {
-                    notchViewModel.dismissActiveContent()
+                    // Stacked live activities: a sideways swipe moves to the next one instead.
+                    if !notchViewModel.cycleLiveActivity() {
+                        notchViewModel.dismissActiveContent()
+                    }
                 },
                 onSwipeHorizontalRestore: {
                     if notchViewModel.canRestoreWithTrackpadSwipe {
@@ -112,6 +115,7 @@ private final class NotchSwipeDismissMonitorView: NSView {
 
     private var localScrollMonitor: Any?
     private var globalScrollMonitor: Any?
+    private var localMiddleClickMonitor: Any?
 
     private var canSwipeUp = false
     private var canSwipeDown = false
@@ -193,6 +197,11 @@ private final class NotchSwipeDismissMonitorView: NSView {
             NSEvent.removeMonitor(localScrollMonitor)
         }
 
+        if let localMiddleClickMonitor {
+            NSEvent.removeMonitor(localMiddleClickMonitor)
+        }
+        localMiddleClickMonitor = nil
+
         if let globalScrollMonitor {
             NSEvent.removeMonitor(globalScrollMonitor)
         }
@@ -209,6 +218,18 @@ private extension NotchSwipeDismissMonitorView {
             localScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
                 self?.handleLocalScrollEvent(event)
                 return event
+            }
+        }
+
+        // Middle-click on the notch dismisses what it shows, like an upward swipe.
+        if localMiddleClickMonitor == nil {
+            localMiddleClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .otherMouseUp) { [weak self] event in
+                guard let self, event.buttonNumber == 2, self.canTriggerDismiss,
+                      self.currentScreenRect()?.contains(NSEvent.mouseLocation) == true else {
+                    return event
+                }
+                self.onSwipeUp?()
+                return nil
             }
         }
 

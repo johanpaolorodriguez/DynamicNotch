@@ -27,6 +27,14 @@ struct NowPlayingNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
     
     var priority: Int { NotchContentRegistry.Media.nowPlaying.priority }
+
+    /// Outline tinted with the artwork's highlight color (gray when there's no artwork).
+    @MainActor
+    var strokeColor: Color {
+        let palette = nowPlayingViewModel.artworkPalette
+        guard palette != .fallback else { return .white.opacity(0.2) }
+        return Color(nsColor: palette.equalizerHighlightColor).opacity(0.55)
+    }
     
     var isExpandable: Bool { true }
 

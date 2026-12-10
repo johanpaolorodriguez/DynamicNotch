@@ -156,6 +156,21 @@ struct DisplaySettingsView: View {
                 isOn: $applicationSettings.isDynamicIslandHiddenInFullscreenEnabled,
                 accessibilityIdentifier: "settings.general.hideDynamicIslandInFullscreen"
             )
+
+            Divider()
+                .opacity(0.6)
+                .padding(.leading, 43)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+
+            SettingsToggleRow(
+                title: "settings.notch.display.hideFromScreenCapture.title",
+                description: "settings.notch.display.hideFromScreenCapture.desc",
+                systemImage: "eye.slash.fill",
+                color: .black,
+                stroke: true,
+                isOn: $applicationSettings.isHiddenFromScreenCaptureEnabled,
+                accessibilityIdentifier: "settings.notch.display.hideFromScreenCapture"
+            )
         }
     }
     

@@ -20,6 +20,7 @@ enum GeneralSettingsStorage {
         static let notchlessWindowMarginEnabled = "settings.notchless.windowMargin.enabled"
         static let notchlessNotchShapeEnabled = "settings.notchless.notchShape.enabled"
         static let notchlessIslandAtTopEnabled = "settings.notchless.islandAtTop.enabled"
+        static let hideFromScreenCaptureEnabled = "settings.window.hideFromScreenCapture.enabled"
         static let notchlessWindowMarginOffset = "settings.notchless.windowMargin.offset"
         static let notchTapToExpandEnabled = "settings.notch.gestures.tapToExpand"
         static let notchExpandInteraction = "settings.notch.gestures.expandInteraction"
@@ -147,6 +148,7 @@ enum GeneralSettingsStorage {
         Keys.notchlessWindowMarginEnabled: true,
         Keys.notchlessNotchShapeEnabled: false,
         Keys.notchlessIslandAtTopEnabled: false,
+        Keys.hideFromScreenCaptureEnabled: true,
         Keys.notchlessWindowMarginOffset: 17,
         Keys.notchTapToExpandEnabled: true,
         Keys.notchExpandInteraction: NotchExpandInteraction.pressAndHold.rawValue,

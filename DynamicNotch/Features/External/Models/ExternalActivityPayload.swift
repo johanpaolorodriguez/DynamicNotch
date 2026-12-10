@@ -38,11 +38,19 @@ struct ExternalActivityPayload: Equatable {
     var priority: Int = NotchContentPriority.default + 1
     /// Alert duration in seconds.
     var duration: TimeInterval = 3
+    /// Opened on click: a URL (https://, t3code://, ...), a file or folder path, or an app
+    /// (bundle id or name), which is brought forward.
+    var open: String = ""
+    /// Shell command run on click (zsh -lc). Only taken from distributed notifications, never from
+    /// dynamicnotch:// URLs, which any web page can link to.
+    var run: String = ""
+
+    var hasClickAction: Bool { !open.isEmpty || !run.isEmpty }
 
     var contentID: String { Self.idPrefix + id }
 
     /// Reads `action` (default `activity`), `id` (required) and the optional fields from string pairs.
-    init?(fields: [String: String], action defaultAction: Action? = nil) {
+    init?(fields: [String: String], action defaultAction: Action? = nil, allowsRun: Bool = false) {
         let action = fields["action"].flatMap(Action.init(rawValue:)) ?? defaultAction ?? .activity
         guard let id = fields["id"]?.trimmingCharacters(in: .whitespaces), !id.isEmpty else { return nil }
         self.action = action
@@ -56,6 +64,8 @@ struct ExternalActivityPayload: Equatable {
         if let progress = fields["progress"].flatMap(Double.init) { self.progress = min(max(progress, 0), 1) }
         if let priority = fields["priority"].flatMap(Int.init) { self.priority = NotchContentPriority.clamped(priority) }
         if let duration = fields["duration"].flatMap(Double.init), duration > 0 { self.duration = duration }
+        open = fields["open"]?.trimmingCharacters(in: .whitespaces) ?? ""
+        if allowsRun { run = fields["run"] ?? "" }
     }
 
     /// dynamicnotch://activity?id=...  (the host is the action)

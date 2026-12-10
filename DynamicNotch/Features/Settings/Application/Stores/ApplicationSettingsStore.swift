@@ -110,6 +110,10 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
     @StoredDefault(key: GeneralSettingsStorage.Keys.notchlessIslandAtTopEnabled, defaultValue: false)
     var isIslandAtTopEdgeEnabled: Bool
 
+    /// Leave the notch out of screenshots and screen recordings (window sharingType .none).
+    @StoredDefault(key: GeneralSettingsStorage.Keys.hideFromScreenCaptureEnabled, defaultValue: true)
+    var isHiddenFromScreenCaptureEnabled: Bool
+
     @StoredDefault(key: GeneralSettingsStorage.Keys.notchExpandInteraction, defaultValue: .hover)
     var notchExpandInteraction: NotchExpandInteraction
 
@@ -272,6 +276,9 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
         )
         isIslandAtTopEdgeEnabled = defaultBool(
             for: GeneralSettingsStorage.Keys.notchlessIslandAtTopEnabled
+        )
+        isHiddenFromScreenCaptureEnabled = defaultBool(
+            for: GeneralSettingsStorage.Keys.hideFromScreenCaptureEnabled
         )
         notchlessWindowMarginOffset = defaultInt(
             for: GeneralSettingsStorage.Keys.notchlessWindowMarginOffset

@@ -14,6 +14,13 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
     var priority: Int { payload.priority }
     var strokeColor: Color { payload.tint.opacity(0.3) }
     var isExpandable: Bool { !payload.detail.isEmpty || payload.progress != nil }
+    /// With a click action, a click runs it rather than expanding.
+    var expandsOnTap: Bool { isExpandable && !payload.hasClickAction }
+
+    var windowLink: (@MainActor () -> Void)? {
+        guard payload.hasClickAction else { return nil }
+        return { [payload] in ExternalActivityService.performClickAction(of: payload) }
+    }
 
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
         .init(width: baseWidth + 160, height: baseHeight)
@@ -58,6 +65,11 @@ struct ExternalAlertNotchContent: NotchContentProtocol, DynamicIslandCustomizabl
     var id: String { payload.contentID + ".alert" }
     var strokeColor: Color { payload.tint.opacity(0.3) }
     private var isDetailed: Bool { !payload.detail.isEmpty }
+
+    var windowLink: (@MainActor () -> Void)? {
+        guard payload.hasClickAction else { return nil }
+        return { [payload] in ExternalActivityService.performClickAction(of: payload) }
+    }
 
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
         isDetailed

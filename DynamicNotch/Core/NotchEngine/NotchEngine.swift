@@ -229,6 +229,20 @@ final class NotchEngine: ObservableObject {
         }
     }
 
+    /// Brings the next of the stacked live activities to the front, wrapping around.
+    /// Returns false when there is nothing to cycle to (fewer than two, an alert or expansion showing).
+    @discardableResult
+    func cycleLiveActivity() -> Bool {
+        guard notchModel.temporaryNotificationContent == nil, !notchModel.isExpanded else { return false }
+        let visible = activeLiveActivities.filter { !dismissedLiveActivityIDs.contains($0.id) }
+        guard visible.count > 1 else { return false }
+        let currentIndex = visible.firstIndex { $0.id == notchModel.liveActivityContent?.id } ?? -1
+        let next = visible[(currentIndex + 1) % visible.count]
+        preferredLiveActivityID = next.id
+        send(.showLiveActivity(next))
+        return true
+    }
+
     func restoreDismissedContent() {
         notchModel.isLiveActivityExpanded = false
         if let lastDismissedContent {
