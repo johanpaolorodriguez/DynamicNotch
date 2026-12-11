@@ -12,8 +12,11 @@ internal import AppKit
 final class AppUpdater: ObservableObject {
     static let shared = AppUpdater()
     
-    static let websiteDownloadURL = URL(string: "https://dynamicnotch.org/#download")!
-    private static let githubTagsURL = URL(string: "https://api.github.com/repos/jackson-storm/DynamicNotch/tags")!
+    // This fork checks its own tags, not upstream's: installing an upstream release would replace the
+    // fork (dropping external activities) and reset its privacy approvals. Update by merging upstream
+    // and running build_and_install_app.sh.
+    static let websiteDownloadURL = URL(string: "https://github.com/johanpaolorodriguez/DynamicNotch")!
+    private static let githubTagsURL = URL(string: "https://api.github.com/repos/johanpaolorodriguez/DynamicNotch/tags")!
     
     private enum StorageKeys {
         static let automaticallyChecksForUpdates = "automaticallyChecksForUpdates"
