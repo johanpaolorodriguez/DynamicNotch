@@ -32,12 +32,33 @@ struct ExternalActivityCompactView: NotchCompactView {
             Text(verbatim: payload.title)
                 .font(.system(size: 13, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(titleStyle)
                 .lineLimit(1)
         }
     }
 
+    /// With satellites the trailing ring no longer carries `tint` (a warning, say), so the title does.
+    private var titleStyle: AnyShapeStyle {
+        payload.satellites.isEmpty ? AnyShapeStyle(.white.opacity(0.9)) : AnyShapeStyle(payload.tint.gradient)
+    }
+
+    @ViewBuilder
     var compactTrailing: some View {
+        if payload.satellites.isEmpty {
+            valueAndProgress
+        } else {
+            HStack(spacing: 5) {
+                ExternalSatelliteCount(satellites: payload.satellites, size: 13)
+                ExternalSegmentRing(
+                    satellites: payload.satellites,
+                    size: capItemSize,
+                    lineWidth: isNotchlessScreen ? 2.2 : 2.4
+                )
+            }
+        }
+    }
+
+    private var valueAndProgress: some View {
         HStack(spacing: 5) {
             if !payload.value.isEmpty {
                 Text(verbatim: payload.value)
@@ -61,17 +82,23 @@ struct ExternalActivityCompactView: NotchCompactView {
     /// The detached bubble: the progress ring around a small icon, or just the icon.
     var minimal: some View {
         ZStack {
-            if let progress = payload.progress {
+            if !payload.satellites.isEmpty {
+                ExternalSegmentRing(satellites: payload.satellites, size: 22, lineWidth: 2.2)
+            } else if let progress = payload.progress {
                 ExternalProgressRing(progress: progress, tint: payload.tint, size: 22, lineWidth: 2.2)
             }
             ExternalActivityIcon(
                 payload: payload,
-                size: payload.progress == nil ? 20 : 14,
-                symbolSize: payload.progress == nil ? 13 : 9,
-                cornerRadius: payload.progress == nil ? 10 : 7
+                size: hasMinimalRing ? 14 : 20,
+                symbolSize: hasMinimalRing ? 9 : 13,
+                cornerRadius: hasMinimalRing ? 7 : 10
             )
         }
     }
+}
+
+private extension ExternalActivityCompactView {
+    var hasMinimalRing: Bool { payload.progress != nil || !payload.satellites.isEmpty }
 }
 
 struct ExternalActivityExpandedView: View {
@@ -118,6 +145,10 @@ struct ExternalActivityExpandedView: View {
                 }
                 .frame(height: 7)
                 .animation(.spring(response: 0.48, dampingFraction: 0.76), value: progress)
+            }
+
+            if !payload.items.isEmpty {
+                ExternalItemList(items: payload.items)
             }
         }
         .padding(.top, isNotchlessScreen ? 0 : 28)
@@ -192,6 +223,209 @@ struct ExternalAlertView: View {
             }
             .padding(.top, isNotchlessScreen ? 0 : 30)
             .padding(.horizontal, isNotchlessScreen ? 22 : 42)
+        }
+    }
+}
+
+/// The running count; a checkmark (or cross, if any failed) once none are left running.
+struct ExternalSatelliteCount: View {
+    let satellites: [ExternalActivityPayload.Satellite]
+    let size: CGFloat
+
+    private var running: Int { satellites.filter { $0 == .running }.count }
+
+    var body: some View {
+        Group {
+            if running > 0 {
+                Text(verbatim: "\(running)")
+                    .font(.system(size: size, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(ExternalActivityPayload.Satellite.running.color.gradient)
+                    .contentTransition(.numericText())
+            } else {
+                let failed = satellites.contains(.failed)
+                Image(systemName: failed ? "xmark" : "checkmark")
+                    .font(.system(size: size - 2, weight: .bold))
+                    .foregroundStyle((failed ? ExternalActivityPayload.Satellite.failed : .done).color.gradient)
+            }
+        }
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: running)
+    }
+}
+
+/// A ring split into one segment per satellite, clockwise from 12 o'clock in start order, coloured by
+/// state. Segments keep their slot as their state changes; running ones pulse.
+struct ExternalSegmentRing: View {
+    let satellites: [ExternalActivityPayload.Satellite]
+    let size: CGFloat
+    let lineWidth: CGFloat
+
+    @State private var pulsing = false
+
+    /// Gap between segments, as a share of the circle.
+    private var gap: CGFloat {
+        satellites.count < 2 ? 0 : min(0.05, 0.3 / CGFloat(satellites.count))
+    }
+
+    var body: some View {
+        let count = max(satellites.count, 1)
+        let share = 1 / CGFloat(count)
+        ZStack {
+            ForEach(Array(satellites.enumerated()), id: \.offset) { index, satellite in
+                Circle()
+                    .inset(by: lineWidth / 2)
+                    .trim(from: CGFloat(index) * share + gap / 2, to: CGFloat(index + 1) * share - gap / 2)
+                    .stroke(satellite.color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt))
+                    .opacity(satellite == .running && pulsing ? 0.45 : 1)
+            }
+        }
+        .rotationEffect(.degrees(-90))
+        .frame(width: size, height: size)
+        .animation(.easeInOut(duration: 0.3), value: satellites)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+                pulsing = true
+            }
+        }
+    }
+}
+
+/// The expanded rows: a status, the title and latest step, the kind and the time since it started.
+struct ExternalItemList: View {
+    static let maxRows = 4
+    static let rowHeight: CGFloat = 34
+    static let headerHeight: CGFloat = 22
+
+    let items: [ExternalActivityPayload.Item]
+
+    /// Height the list takes, for the notch's expanded size.
+    static func height(for items: [ExternalActivityPayload.Item]) -> CGFloat {
+        guard !items.isEmpty else { return 0 }
+        let rows = min(items.count, maxRows)
+        return headerHeight + CGFloat(rows) * rowHeight + (items.count > maxRows ? 16 : 0) + 8
+    }
+
+    private var running: Int { items.filter { $0.status == .running }.count }
+    private var done: Int { items.filter { $0.status == .done }.count }
+    private var failed: Int { items.filter { $0.status == .failed }.count }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Text(verbatim: "SUBAGENTS")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(.gray.opacity(0.8))
+                Spacer(minLength: 8)
+                count(running, "running", .running)
+                count(done, "done", .done)
+                count(failed, "failed", .failed)
+            }
+            .frame(height: Self.headerHeight)
+
+            ForEach(items.prefix(Self.maxRows)) { item in
+                ExternalItemRow(item: item)
+                    .frame(height: Self.rowHeight)
+            }
+
+            if items.count > Self.maxRows {
+                Text(verbatim: "+\(items.count - Self.maxRows) more")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.gray.opacity(0.7))
+                    .frame(height: 16)
+            }
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder
+    private func count(_ value: Int, _ label: String, _ state: ExternalActivityPayload.Satellite) -> some View {
+        if value > 0 {
+            HStack(spacing: 4) {
+                Circle().fill(state.color).frame(width: 6, height: 6)
+                Text(verbatim: "\(value) \(label)")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.72))
+            }
+        }
+    }
+}
+
+struct ExternalItemRow: View {
+    let item: ExternalActivityPayload.Item
+
+    private var isRunning: Bool { item.status == .running }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            status
+                .frame(width: 14, height: 14)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: item.title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white.opacity(isRunning ? 1 : 0.65))
+                    .lineLimit(1)
+                if !item.detail.isEmpty {
+                    Text(verbatim: item.detail)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundStyle(.gray.opacity(isRunning ? 0.75 : 0.5))
+                        .lineLimit(1)
+                }
+            }
+
+            Spacer(minLength: 6)
+
+            if !item.kind.isEmpty {
+                Text(verbatim: item.kind)
+                    .font(.system(size: 9.5, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.65))
+                    .lineLimit(1)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1.5)
+                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            }
+
+            if let since = item.since {
+                if isRunning {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        elapsed(context.date.timeIntervalSince(since))
+                    }
+                } else {
+                    elapsed(item.until.map { $0.timeIntervalSince(since) })
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        switch item.status {
+        case .running:
+            ZStack {
+                Circle().fill(item.status.color.opacity(0.22))
+                Circle().fill(item.status.color).frame(width: 6, height: 6)
+            }
+        case .done, .failed:
+            ZStack {
+                Circle().fill(item.status.color)
+                Image(systemName: item.status == .done ? "checkmark" : "xmark")
+                    .font(.system(size: 7.5, weight: .heavy))
+                    .foregroundStyle(.black)
+            }
+        }
+    }
+
+    /// m:ss, live while running; a finished row shows its duration, or nothing without `until`.
+    @ViewBuilder
+    private func elapsed(_ seconds: TimeInterval?) -> some View {
+        if let seconds {
+            let total = max(0, Int(seconds))
+            Text(verbatim: total >= 3600
+                 ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+                 : String(format: "%d:%02d", total / 60, total % 60))
+                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                .foregroundStyle(.white.opacity(isRunning ? 0.75 : 0.45))
         }
     }
 }

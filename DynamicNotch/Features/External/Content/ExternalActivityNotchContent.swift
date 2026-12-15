@@ -6,14 +6,15 @@
 import SwiftUI
 
 /// A live activity sent in from outside: icon and title left of the notch, value and progress ring
-/// right of it; expands on tap to the title, detail and a progress bar.
+/// right of it; expands on tap to the title, detail and a progress bar. With `satellites` set, the
+/// right side shows the running count and a segment ring instead, and `items` list under the header.
 struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     let payload: ExternalActivityPayload
 
     var id: String { payload.contentID }
     var priority: Int { payload.priority }
     var strokeColor: Color { payload.tint.opacity(0.3) }
-    var isExpandable: Bool { !payload.detail.isEmpty || payload.progress != nil }
+    var isExpandable: Bool { !payload.detail.isEmpty || payload.progress != nil || !payload.items.isEmpty }
     /// With a click action, a click runs it rather than expanding.
     var expandsOnTap: Bool { isExpandable && !payload.hasClickAction }
 
@@ -31,11 +32,15 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
     }
 
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 170, height: baseHeight + 70)
+        payload.items.isEmpty
+            ? .init(width: baseWidth + 170, height: baseHeight + 70)
+            : .init(width: baseWidth + 230, height: baseHeight + 74 + ExternalItemList.height(for: payload.items))
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 250, height: baseHeight + 60)
+        payload.items.isEmpty
+            ? .init(width: baseWidth + 250, height: baseHeight + 60)
+            : .init(width: baseWidth + 290, height: baseHeight + 64 + ExternalItemList.height(for: payload.items))
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {

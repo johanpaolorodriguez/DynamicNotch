@@ -44,6 +44,48 @@ struct ExternalActivityPayload: Equatable {
     /// Shell command run on click (zsh -lc). Only taken from distributed notifications, never from
     /// dynamicnotch:// URLs, which any web page can link to.
     var run: String = ""
+    /// Subagents (or any sub-tasks) of the activity, one segment each, in start order. While set, the
+    /// compact trailing side shows the running count and a ring split into these segments, in place of
+    /// `value` and the progress ring. Sent as `running|running|done|failed`.
+    var satellites: [Satellite] = []
+    /// Rows listed under the header when expanded. Sent as a JSON array of
+    /// `{"title", "detail", "status", "since", "until" (epoch seconds), "kind"}`.
+    var items: [Item] = []
+
+    nonisolated enum Satellite: String, Equatable {
+        case running, done, failed
+
+        /// Also takes the status names T3 Code and Claude Code use.
+        init?(name: String) {
+            switch name.trimmingCharacters(in: .whitespaces).lowercased() {
+            case "running", "active", "busy", "pending": self = .running
+            case "done", "completed", "complete", "idle", "ok", "success": self = .done
+            case "failed", "failure", "error", "interrupted", "cancelled", "canceled": self = .failed
+            default: return nil
+            }
+        }
+
+        var color: Color {
+            switch self {
+            case .running: return Color(red: 0.353, green: 0.663, blue: 1)    // #5AA9FF
+            case .done: return Color(red: 0.188, green: 0.820, blue: 0.345)   // #30D158
+            case .failed: return Color(red: 1, green: 0.271, blue: 0.227)     // #FF453A
+            }
+        }
+    }
+
+    struct Item: Equatable, Identifiable {
+        let id: Int
+        var title: String
+        var detail: String = ""
+        var status: Satellite = .running
+        var since: Date?
+        /// When it finished; a finished row shows `until - since`.
+        var until: Date?
+        var kind: String = ""
+    }
+
+    var runningCount: Int { satellites.filter { $0 == .running }.count }
 
     var hasClickAction: Bool { !open.isEmpty || !run.isEmpty }
 
@@ -66,6 +108,27 @@ struct ExternalActivityPayload: Equatable {
         if let duration = fields["duration"].flatMap(Double.init), duration > 0 { self.duration = duration }
         open = fields["open"]?.trimmingCharacters(in: .whitespaces) ?? ""
         if allowsRun { run = fields["run"] ?? "" }
+        satellites = (fields["satellites"] ?? "")
+            .split(separator: "|")
+            .compactMap { Satellite(name: String($0)) }
+        items = Self.items(fromJSON: fields["items"] ?? "")
+    }
+
+    /// Rows from a JSON array of objects; entries without a title are skipped.
+    static func items(fromJSON json: String) -> [Item] {
+        guard !json.isEmpty,
+              let data = json.data(using: .utf8),
+              let array = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return [] }
+        return array.enumerated().compactMap { index, object in
+            guard let title = object["title"] as? String, !title.isEmpty else { return nil }
+            var item = Item(id: index, title: title)
+            item.detail = object["detail"] as? String ?? ""
+            item.status = (object["status"] as? String).flatMap(Satellite.init(name:)) ?? .running
+            item.since = (object["since"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) }
+            item.until = (object["until"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) }
+            item.kind = object["kind"] as? String ?? ""
+            return item
+        }
     }
 
     /// dynamicnotch://activity?id=...  (the host is the action)
