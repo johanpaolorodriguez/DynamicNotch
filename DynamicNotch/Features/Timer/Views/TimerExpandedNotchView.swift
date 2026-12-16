@@ -27,7 +27,6 @@ struct TimerExpandedNotchView: View {
 private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
     let source: TimerSource
     
-    @Environment(\.isNotchlessScreen) var isNotchlessScreen
     @Environment(\.locale) private var locale
     @ObservedObject var viewModel: VM
     @State private var isControlActionRunning = false
@@ -37,70 +36,73 @@ private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
     }
     
     var body: some View {
-        VStack {
-            HStack {
-                leftContent
-                Spacer()
-                rightContent
+        LiveActivityExpandedLayout {
+            LiveActivityGlyph(systemName: "timer", tint: .orange)
+        } trailingEar: {
+            endsAtLabel
+        } content: {
+            HStack(alignment: .center) {
+                countdown
+                Spacer(minLength: 8)
+                controls
             }
         }
-        .padding(.top, isNotchlessScreen ? 0 : 28)
-        .padding(.leading, isNotchlessScreen ? 15 : 32)
-        .padding(.trailing, isNotchlessScreen ? 18 : 38)
     }
-    
-    private var leftContent: some View {
-        HStack {
+
+    /// "Ends 15:44" while running, "Paused" while paused.
+    @ViewBuilder
+    private var endsAtLabel: some View {
+        if source.isPaused {
+            Text(locale.dn("notch.timer.paused", fallback: "Paused"))
+                .foregroundStyle(LiveActivityColor.secondary)
+        } else if let endDate = source.countdownEndDate {
+            Text(verbatim: "\(locale.dn("notch.timer.ends", fallback: "Ends")) \(endDate.formatted(date: .omitted, time: .shortened))")
+                .foregroundStyle(LiveActivityColor.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var countdown: some View {
+        if source.isPaused {
+            countdownText(seconds: source.displayedSeconds(at: .now))
+        } else {
+            TimelineView(.periodic(from: countdownScheduleStart, by: 1)) { context in
+                countdownText(seconds: source.displayedSeconds(at: context.date))
+            }
+        }
+    }
+
+    /// Two controls break the HIG's "prefer one", but the HIG names timers as the case for
+    /// controls, and Apple's own Timer activity shows pause and cancel.
+    private var controls: some View {
+        HStack(spacing: 10) {
             Button {
-                guard !isControlActionRunning else { return }
-                
-                Task { @MainActor in
-                    isControlActionRunning = true
-                    defer { isControlActionRunning = false }
-                    await source.togglePauseResume()
-                }
+                runControlAction { await source.togglePauseResume() }
             } label: {
                 Image(systemName: pauseButtonSymbol)
-                    .font(.system(size: 20))
-                    .foregroundStyle(.orange)
             }
-            .buttonStyle(PrimaryButtonStyle(width: 45, height: 45, backgroundColor: .orange.opacity(0.3)))
+            .buttonStyle(LiveActivityRoundButtonStyle(tint: .orange))
             .disabled(isControlActionRunning)
-            
+
             Button {
-                guard !isControlActionRunning else { return }
-                
-                Task { @MainActor in
-                    isControlActionRunning = true
-                    defer { isControlActionRunning = false }
-                    await source.stopTimer()
-                }
+                runControlAction { await source.stopTimer() }
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.9))
             }
-            .buttonStyle(PrimaryButtonStyle(width: 45, height: 45, backgroundColor: .gray.opacity(0.3)))
+            .buttonStyle(LiveActivityRoundButtonStyle(tint: .white))
             .disabled(isControlActionRunning)
         }
     }
-    
-    private var rightContent: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(locale.dn("notch.timer.title", fallback: "Timer"))
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Color.orange.opacity(0.9))
-            
-            if source.isPaused {
-                countdownText(seconds: source.displayedSeconds(at: .now))
-            } else {
-                TimelineView(.periodic(from: countdownScheduleStart, by: 1)) { context in
-                    countdownText(seconds: source.displayedSeconds(at: context.date))
-                }
-            }
+
+    private func runControlAction(_ action: @escaping @MainActor () async -> Void) {
+        guard !isControlActionRunning else { return }
+        Task { @MainActor in
+            isControlActionRunning = true
+            defer { isControlActionRunning = false }
+            await action()
         }
     }
-    
+
     private var countdownScheduleStart: Date {
         let now = Date.now
         guard let endDate = source.countdownEndDate else { return now }
@@ -111,7 +113,7 @@ private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
         let hours = seconds / 3600
         
         return Text(formattedDuration(seconds))
-            .font(.system(size: hours > 0 ? 26 : 36, weight: .light))
+            .font(hours > 0 ? .system(size: 34, weight: .medium).monospacedDigit() : LiveActivityFont.hero)
             .monospacedDigit()
             .foregroundStyle(Color.orange)
             .contentTransition(.numericText(countsDown: false))

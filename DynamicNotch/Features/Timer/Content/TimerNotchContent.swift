@@ -16,7 +16,7 @@ struct TimerNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
     
     var strokeColor: Color {
-        .orange.opacity(0.3)
+        LiveActivityLayout.keyline(.orange)
     }
 
     var isExpandable: Bool { true }
@@ -66,20 +66,23 @@ struct TimerNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         .init(width: baseWidth + minimalTimerSize - 10, height: baseHeight)
     }
 
+    /// Body: the 44 pt digits beside the 44 pt round controls.
+    private static let expandedBodyHeight: CGFloat = 52
+
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 170, height: baseHeight + 60)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 250, height: baseHeight + 50)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        (top: 20, bottom: 38)
+        LiveActivityLayout.expandedCornerRadius
     }
-    
+
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.5
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
 
     @MainActor

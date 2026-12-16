@@ -137,6 +137,10 @@ struct NotchSurfaceContainerView: View {
         }
         .id(content.id)
         .environment(
+            \.notchBaseSize,
+            CGSize(width: notchViewModel.notchModel.baseWidth, height: notchViewModel.notchModel.baseHeight)
+        )
+        .environment(
             \.notchCompactPresentationStyle,
             notchViewModel.isSplitMinimalLeadingActive ? .splitLeading : .compact
         )
