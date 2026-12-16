@@ -8,13 +8,11 @@
 import SwiftUI
 
 struct LowPowerNotchView: View {
-    @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @Environment(\.locale) private var locale
     @ObservedObject var powerService: PowerService
-    @State private var pulse = false
-    
+
     let style: BatteryNotificationStyle
-    
+
     var body: some View {
         Group {
             if style == .compact {
@@ -28,49 +26,39 @@ struct LowPowerNotchView: View {
             }
         }
     }
-    
-    @ViewBuilder
-    private var detailStyle: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 3) {
-                title
-                description
-            }
-            .padding(.top, isNotchlessScreen ? 10 : 0)
-            
-            Spacer()
-            
-            if powerService.isLowPowerMode {
-                yellowIndicator
-            } else {
-                redIndicator
-            }
-        }
-        .padding(.top, isNotchlessScreen ? 0 : 30)
-        .padding(.leading, isNotchlessScreen ? 25 : 45)
-        .padding(.trailing, isNotchlessScreen ? 15 : 40)
-    }
-    
-    @ViewBuilder
-    private var title: some View {
-        HStack {
-            Text(locale.dn("notch.battery.detail.lowTitle", fallback: "Battery Low"))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.white)
-                .lineLimit(1)
-            
-            Text("\(powerService.batteryLevel)%")
-                .font(.system(size: 13))
-                .fontWeight(.semibold)
-                .foregroundStyle(batteryColor)
 
-            if let remaining = formattedTimeRemaining {
-                Text(remaining)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.gray.opacity(0.7))
-                    .lineLimit(1)
+    /// The detail style on the shared frame: a battery glyph in the left ear, the level in the right
+    /// ear, the title and a status line, and the level bar. No indicator graphic.
+    private var detailStyle: some View {
+        LiveActivityExpandedLayout {
+            LiveActivityGlyph(systemName: "battery.25", tint: batteryColor)
+        } trailingEar: {
+            Text(verbatim: "\(powerService.batteryLevel)%")
+                .foregroundStyle(batteryColor)
+        } content: {
+            VStack(alignment: .leading, spacing: 8) {
+                LiveActivityTitleStack(
+                    title: locale.dn("notch.battery.detail.lowTitle", fallback: "Battery Low"),
+                    subtitle: statusLine
+                )
+                LiveActivityProgressBar(
+                    progress: Double(max(0, min(100, powerService.batteryLevel))) / 100,
+                    tint: batteryColor
+                )
             }
         }
+    }
+
+    /// "24m left" while macOS estimates it, else the Low Power Mode status.
+    private var statusLine: String {
+        if let remaining = formattedTimeRemaining {
+            return remaining
+        }
+        if powerService.isLowPowerMode {
+            return locale.dn("notch.battery.detail.lowPowerModeEnabled", fallback: "Low Power Mode enabled")
+        }
+        return locale.dn("notch.battery.detail.turnOnLowPower", fallback: "Turn on Low Power Mode or it is recommended to charge it.")
+            .replacingOccurrences(of: "\n", with: " ")
     }
 
     /// "1h 05m left" / "24m left", from macOS's estimate; nil while it is still calculating.
@@ -80,94 +68,8 @@ struct LowPowerNotchView: View {
         let text = minutes >= 60 ? String(format: "%dh %02dm", minutes / 60, minutes % 60) : "\(minutes)m"
         return locale.dnFormat("notch.battery.detail.timeLeft", fallback: "%@ left", text)
     }
-    
-    @ViewBuilder
-    private var description: some View {
-        if powerService.isLowPowerMode {
-            Text(locale.dn("notch.battery.detail.lowPowerModeEnabled", fallback: "Low Power Mode enabled"))
-                .foregroundColor(.yellow)
-                .font(.system(size: 11, weight: .medium))
-            
-            + Text(locale.dn("notch.battery.detail.recommendedCharge", fallback: ", it is recommended to charge it."))
-                .foregroundColor(.gray.opacity(0.55))
-                .font(.system(size: 11, weight: .medium))
-        } else {
-            Text(locale.dn("notch.battery.detail.turnOnLowPower", fallback: "Turn on Low Power Mode or it \nis recommended to charge it."))
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.gray.opacity(0.55))
-                .lineLimit(2)
-        }
-    }
-    
-    @ViewBuilder
-    private var redIndicator: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 30)
-                .fill(.red.opacity(0.2))
-                .frame(width: 75, height: 45)
-            
-            HStack(spacing: 2) {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.red.opacity(0.4))
-                    .frame(width: 40, height: 24)
-                
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.red.opacity(0.4))
-                    .frame(width: 3, height: 8)
-            }
-            .padding(.trailing, 5)
-            
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.red.gradient)
-                .frame(width: 8, height: 14)
-                .opacity(pulse ? 1 : 0.3)
-                .offset(x: -15)
-                .onAppear { startPulse() }
-            
-            RoundedRectangle(cornerRadius: 30)
-                .stroke(Color.red.opacity(0.9).gradient, lineWidth: 1.5)
-                .frame(width: pulse ? 8 : 30, height: pulse ? 14 : 32)
-                .offset(x: -15)
-                .opacity(pulse ? 0.3 : 1)
-        }
-    }
-    
-    @ViewBuilder
-    private var yellowIndicator: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 30)
-                .fill(.yellow.opacity(0.2))
-                .frame(width: 75, height: 45)
-            
-            HStack(spacing: 2) {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.yellow.opacity(0.4))
-                    .frame(width: 40, height: 24)
-                
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(.yellow.opacity(0.4))
-                    .frame(width: 3, height: 8)
-            }
-            .padding(.trailing, 5)
-            
-            RoundedRectangle(cornerRadius: 8)
-                .fill(.yellow.gradient)
-                .frame(width: 8, height: 14)
-                .offset(x: -15)
-        }
-    }
-    
+
     private var batteryColor: Color {
         powerService.isLowPowerMode ? .yellow : .red
-    }
-    
-    private func startPulse() {
-        pulse = false
-        withAnimation(
-            .easeInOut(duration: 1)
-            .repeatForever(autoreverses: true)
-        ) {
-            pulse = true
-        }
     }
 }

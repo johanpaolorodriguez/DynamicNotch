@@ -12,35 +12,38 @@ struct LowPowerNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
 
     var strokeColor: Color {
-        powerService.isLowPowerMode ? .yellow.opacity(0.3) : .red.opacity(0.3)
+        LiveActivityLayout.keyline(powerService.isLowPowerMode ? .yellow : .red)
     }
-    
+
+    /// Body under the ear row in the detail style: the level bar, title and status line.
+    private static let detailBodyHeight: CGFloat = 50
+
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
         if style == .compact {
             return (top: baseRadius - 4, bottom: baseRadius)
         }
-        return (top: 22, bottom: 40)
+        return LiveActivityLayout.expandedCornerRadius
     }
 
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
         if style == .compact {
             return .init(width: baseWidth + 180, height: baseHeight)
         }
-        return .init(width: baseWidth + 130, height: baseHeight + 75)
+        return LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.detailBodyHeight)
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
         if style == .compact {
             return .init(width: baseWidth + 170, height: baseHeight)
         }
-        return .init(width: baseWidth + 210, height: baseHeight + 65)
+        return LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.detailBodyHeight)
     }
-    
+
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
         if style == .compact {
             return baseHeight * 0.5
         }
-        return baseHeight * 0.4
+        return LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
 
     @MainActor
