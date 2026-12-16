@@ -27,12 +27,12 @@ struct ExternalActivityPayload: Equatable {
     var title: String = ""
     var value: String = ""
     var detail: String = ""
-    /// SF Symbol name shown before the title.
+    /// SF Symbol name for the leading ear (bare, in `tint`).
     var icon: String = ""
-    /// An app (bundle id, name or path) whose icon is shown before the title, in place of `icon`.
+    /// An app (bundle id, name or path) whose icon is the leading ear, bare, in place of `icon`.
     var app: String = ""
     var tint: Color = .white
-    /// 0...1; drawn as a ring (compact) and a bar (expanded) when set.
+    /// 0...1: a ring in the compact side and bubble, and a bar in the body when there are no `items`.
     var progress: Double?
     /// Live activity priority, clamped to the app's configurable range.
     var priority: Int = NotchContentPriority.default + 1
@@ -96,6 +96,7 @@ struct ExternalActivityPayload: Equatable {
         var since: Date?
         /// When it finished; a finished row shows `until - since`.
         var until: Date?
+        /// Parsed for senders that send it, not drawn.
         var kind: String = ""
     }
 

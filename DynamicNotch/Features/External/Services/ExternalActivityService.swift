@@ -83,18 +83,24 @@ final class ExternalActivityService {
     }
 
     /// Runs the click action of `payload`: `run` first, then `open`.
+    @MainActor
     static func performClickAction(of payload: ExternalActivityPayload) {
-        if !payload.run.isEmpty {
+        perform(run: payload.run, open: payload.open)
+    }
+
+    /// Runs `run` (zsh -lc), then opens `target`: a URL, a file or folder path, or an app.
+    @MainActor
+    static func perform(run: String, open target: String) {
+        if !run.isEmpty {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-            process.arguments = ["-lc", payload.run]
+            process.arguments = ["-lc", run]
             process.standardInput = FileHandle.nullDevice
             process.standardOutput = FileHandle.nullDevice
             process.standardError = FileHandle.nullDevice
             try? process.run()
         }
-        guard !payload.open.isEmpty else { return }
-        let target = payload.open
+        guard !target.isEmpty else { return }
         let workspace = NSWorkspace.shared
         if target.contains("://"), let url = URL(string: target) {
             workspace.open(url)
