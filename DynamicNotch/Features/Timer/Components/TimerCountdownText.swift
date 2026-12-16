@@ -12,14 +12,16 @@ struct TimerCountdownText: View {
     private let endDate: Date?
     private let isPaused: Bool
     private let flipOffset: TimeInterval
-    
+    private let font: Font
+
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
 
-    init(source: TimerSource) {
+    init(source: TimerSource, font: Font = LiveActivityFont.ear) {
         self.source = source
         self.endDate = source.countdownEndDate
         self.isPaused = source.isPaused
         self.flipOffset = source.countdownFlipOffset
+        self.font = font
     }
 
     var body: some View {
@@ -40,8 +42,8 @@ struct TimerCountdownText: View {
 
     private func countdownText(at date: Date) -> some View {
         Text(source.formattedTime(at: date))
-            .font(.system(size: 14, design: .rounded))
-            .foregroundStyle(.orange.gradient)
+            .font(font)
+            .foregroundStyle(Color.orange)
             .monospacedDigit()
     }
 }
