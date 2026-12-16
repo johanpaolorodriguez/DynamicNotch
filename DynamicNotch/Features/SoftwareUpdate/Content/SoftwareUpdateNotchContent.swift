@@ -14,33 +14,37 @@ struct SoftwareUpdateNotchContent: NotchContentProtocol, DynamicIslandCustomizab
     var priority: Int { NotchContentRegistry.SoftwareUpdate.update.priority }
     var isExpandable: Bool { true }
     var supportsMinimalPresentation: Bool { true }
+    var strokeColor: Color { LiveActivityLayout.keyline(SoftwareUpdateMark.tint) }
 
     init(settingsViewModel: SettingsViewModel? = nil) {
         self.settingsViewModel = settingsViewModel
     }
-    
+
+    /// Body: the title and version beside the Install capsule.
+    private static let expandedBodyHeight: CGFloat = 40
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 70, height: baseHeight)
+        LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
 
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 60, height: baseHeight)
+        LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
-    
+
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 120, height: baseHeight + 65)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 230, height: baseHeight + 60)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        (top: 20, bottom: 38)
+        LiveActivityLayout.expandedCornerRadius
     }
-    
+
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.5
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
     
     var windowLink: (@MainActor () -> Void)? {

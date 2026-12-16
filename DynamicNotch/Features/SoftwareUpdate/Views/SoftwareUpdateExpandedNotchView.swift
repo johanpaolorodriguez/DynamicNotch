@@ -8,54 +8,46 @@
 import SwiftUI
 
 struct SoftwareUpdateExpandedNotchView: View {
-    @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @Environment(\.locale) private var locale
     @ObservedObject private var updater = SparkleUpdater.shared
-    
+
     var body: some View {
-        VStack(spacing: 6) {
+        LiveActivityExpandedLayout {
+            mark
+        } content: {
             HStack(alignment: .center, spacing: 12) {
-                logo
                 description
-                Spacer()
-                button
+                Spacer(minLength: 8)
+                installButton
             }
         }
-        .padding(.top, isNotchlessScreen ? 0 : 25)
-        .padding(.leading, isNotchlessScreen ? 20 : 38)
-        .padding(.trailing, isNotchlessScreen ? 15 : 34)
     }
-    
-    private var logo: some View {
-        Image("logo")
-            .resizable()
-            .interpolation(.high)
-            .antialiased(true)
-            .scaledToFill()
-            .frame(width: 45, height: 45)
-            .cornerRadius(12)
+
+    /// The bare mark, no container: HIG asks for a logo mark, not the whole app icon.
+    private var mark: some View {
+        LiveActivityGlyph(systemName: SoftwareUpdateMark.symbol, tint: LiveActivityColor.primary, size: 20)
     }
-    
+
     private var description: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(locale.dn("notch.softwareUpdate.available", fallback: "Update Available"))
-                .font(.system(size: 14, weight: .medium))
-                .foregroundColor(.white)
-            
-            Text(locale.dnFormat("notch.softwareUpdate.version", fallback: "Version %@", updater.latestVersionString))
-                .font(.system(size: 14))
-                .foregroundColor(.white.opacity(0.6))
-        }
+        LiveActivityTitleStack(
+            title: locale.dn("notch.softwareUpdate.available", fallback: "Update Available"),
+            subtitle: locale.dnFormat("notch.softwareUpdate.version", fallback: "Version %@", updater.latestVersionString)
+        )
     }
-    
-    private var button: some View {
+
+    /// The one control: a filled capsule, as Apple's AirDrop alert uses.
+    private var installButton: some View {
         Button(action: {
             updater.openDownloadPage()
         }) {
-            Image(systemName: "arrow.down.circle")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(.blue)
+            Text(locale.dn("notch.softwareUpdate.install", fallback: "Install"))
         }
-        .buttonStyle(PrimaryButtonStyle(width: 50, height: 50, backgroundColor: .blue.opacity(0.25)))
+        .buttonStyle(LiveActivityCapsuleButtonStyle(tint: SoftwareUpdateMark.tint))
     }
+}
+
+/// The update activity's mark and tint, shared by the ears, the body and the bubble.
+enum SoftwareUpdateMark {
+    static let symbol = "face.smiling"
+    static let tint = Color.blue
 }
