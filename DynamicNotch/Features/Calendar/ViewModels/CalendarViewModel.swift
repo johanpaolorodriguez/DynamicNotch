@@ -174,6 +174,29 @@ final class CalendarViewModel: ObservableObject {
         }
     }
 
+    /// Minutes until the next timed event starts, rounded up (0 once it has started). Nil for no event or an all-day one.
+    var minutesUntilNextEvent: Int? {
+        guard let event = nextEvent, !event.isAllDay else { return nil }
+        return max(0, Int(ceil(event.startDate.timeIntervalSinceNow / 60)))
+    }
+
+    /// Countdown for the compact frame and the bubble: "12m", "1h" from an hour out, "Now" once started.
+    var compactCountdownText: String? {
+        guard let minutes = minutesUntilNextEvent else { return nil }
+        if minutes == 0 { return "Now" }
+        return minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h"
+    }
+
+    /// Countdown for the expanded frame's right ear: "in 12m", "in 1h 5m", or "Now" once started.
+    var expandedCountdownText: String? {
+        guard let minutes = minutesUntilNextEvent else { return nil }
+        if minutes == 0 { return "Now" }
+        if minutes < 60 { return "in \(minutes)m" }
+        let hours = minutes / 60
+        let remainder = minutes % 60
+        return remainder > 0 ? "in \(hours)h \(remainder)m" : "in \(hours)h"
+    }
+
     var isPrivacyModeEnabled: Bool {
         UserDefaults.standard.bool(forKey: GeneralSettingsStorage.Keys.calendarPrivacyMode)
     }
