@@ -61,6 +61,10 @@ protocol NotchContentProtocol: DynamicIslandCustomizable {
     /// Indicates whether this activity supports detached minimal bubble presentation on notchless screens.
     var supportsMinimalPresentation: Bool { get }
 
+    /// Indicates whether a transient alert opens straight into its expanded presentation when it is shown
+    /// (for example, an output-device change). Only applies to alerts that are also `isExpandable`.
+    var expandsWhenShownAsAlert: Bool { get }
+
     /// Deep-link or navigation action invoked when the user interacts with the activity to open the host application window.
     /// Equivalent to Apple's `widgetURL` / `Link` action in Dynamic Island.
     var widgetURL: (@MainActor () -> Void)? { get }
@@ -107,6 +111,7 @@ extension NotchContentProtocol {
     var allowsPressScaleEffect: Bool { true }
     var allowsCompactPressScaleEffect: Bool { allowsPressScaleEffect }
     var supportsMinimalPresentation: Bool { false }
+    var expandsWhenShownAsAlert: Bool { false }
 
     var widgetURL: (@MainActor () -> Void)? { windowLink }
     var windowLink: (@MainActor () -> Void)? { nil }

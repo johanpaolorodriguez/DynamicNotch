@@ -69,6 +69,26 @@ final class NotchHUDEventsHandler {
                     duration: settingsViewModel.temporaryActivityDuration(for: .volume)
                 )
             )
+
+        case .outputChanged(let level, let deviceName):
+            guard settingsViewModel.isHUDEnabled(.volume) else { return }
+            notchViewModel.send(
+                .showTemporaryNotification(
+                    HudNotchContent(
+                        kind: .volume,
+                        level: level,
+                        style: settingsViewModel.hudStyle,
+                        indicatorStyle: settingsViewModel.hudIndicatorStyle,
+                        indicatorTintStyle: settingsViewModel.hudIndicatorTintStyle,
+                        showsIndicatorGlow: settingsViewModel.isHUDIndicatorGlowEnabled,
+                        usesColoredLevelStroke: settingsViewModel.isHUDColoredLevelStrokeEnabled,
+                        deviceName: deviceName,
+                        presentsOutputChange: true,
+                        applicationSettings: settingsViewModel.application
+                    ),
+                    duration: settingsViewModel.temporaryActivityDuration(for: .volume)
+                )
+            )
         }
     }
 }

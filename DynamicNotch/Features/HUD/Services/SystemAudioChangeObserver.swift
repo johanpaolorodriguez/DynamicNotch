@@ -14,6 +14,10 @@ final class SystemAudioChangeObserver {
     /// external source. `level` is 0…100.
     var onVolumeChange: ((_ level: Int, _ deviceName: String?) -> Void)?
 
+    /// Emitted when the default output device changes (headphones connected, output switched),
+    /// with the new device's level. Callbacks are delivered on the main queue.
+    var onOutputDeviceChange: ((_ level: Int, _ deviceName: String?) -> Void)?
+
     private let audioService: SystemAudioVolumeService
 
     /// Elements we register volume/mute listeners on. Mirrors the candidates the
@@ -147,6 +151,7 @@ final class SystemAudioChangeObserver {
 
         let level = currentLevel()
         lastReportedLevel = level
+        onOutputDeviceChange?(level, audioService.currentDeviceName)
     }
 
     private func handleDeviceLevelChange() {
