@@ -3,6 +3,7 @@
 //  DynamicNotch
 //
 
+internal import AppKit
 import SwiftUI
 
 /// A live activity sent in from outside: icon and title left of the notch, value and progress ring
@@ -31,24 +32,35 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
         .init(width: baseWidth + 150, height: baseHeight)
     }
 
+    /// Extra height when `detail` spans two lines (explicit newline or natural wrap).
+    private func extraDetailHeight(availableWidth: CGFloat) -> CGFloat {
+        guard !payload.detail.isEmpty else { return 0 }
+        if payload.detail.contains("\n") { return 14 }
+        let font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        let lineWidth = (payload.detail as NSString).size(withAttributes: [.font: font]).width
+        return lineWidth > availableWidth ? 14 : 0
+    }
+
+    /// Same shape as the plain card; rows only add height in the middle.
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        payload.items.isEmpty
-            ? .init(width: baseWidth + 170, height: baseHeight + 70)
-            : .init(width: baseWidth + 230, height: baseHeight + 74 + ExternalItemList.height(for: payload.items))
+        let width = baseWidth + 170
+        let detailExtra = extraDetailHeight(availableWidth: width - 90)
+        return .init(width: width, height: baseHeight + 70 + detailExtra + ExternalItemList.height(for: payload.items))
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        payload.items.isEmpty
-            ? .init(width: baseWidth + 250, height: baseHeight + 60)
-            : .init(width: baseWidth + 290, height: baseHeight + 64 + ExternalItemList.height(for: payload.items))
+        let width = baseWidth + 250
+        let detailExtra = extraDetailHeight(availableWidth: width - 40)
+        return .init(width: width, height: baseHeight + 54 + detailExtra + ExternalItemList.height(for: payload.items))
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
         (top: 20, bottom: 38)
     }
 
+    /// Keep the default card's corner radius as rows add height, instead of scaling corners into an oval.
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.3
+        min(baseHeight * 0.3, 30)
     }
 
     @MainActor

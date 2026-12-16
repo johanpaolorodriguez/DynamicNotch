@@ -45,12 +45,15 @@ struct ExternalActivityPayload: Equatable {
     /// dynamicnotch:// URLs, which any web page can link to.
     var run: String = ""
     /// Subagents (or any sub-tasks) of the activity, one segment each, in start order. While set, the
-    /// compact trailing side shows the running count and a ring split into these segments, in place of
-    /// `value` and the progress ring. Sent as `running|running|done|failed`.
+    /// compact trailing side shows the running count and, in place of `value`, the progress ring when
+    /// `progress` is set (red once one failed), else a ring split into these segments. Sent as
+    /// `running|running|done|failed`.
     var satellites: [Satellite] = []
     /// Rows listed under the header when expanded. Sent as a JSON array of
     /// `{"title", "detail", "status", "since", "until" (epoch seconds), "kind"}`.
     var items: [Item] = []
+    /// Label above `items` when expanded (default SUBAGENTS), e.g. FLOWS.
+    var header: String = ""
 
     nonisolated enum Satellite: String, Equatable {
         case running, done, failed
@@ -112,6 +115,7 @@ struct ExternalActivityPayload: Equatable {
             .split(separator: "|")
             .compactMap { Satellite(name: String($0)) }
         items = Self.items(fromJSON: fields["items"] ?? "")
+        header = fields["header"]?.trimmingCharacters(in: .whitespaces) ?? ""
     }
 
     /// Rows from a JSON array of objects; entries without a title are skipped.

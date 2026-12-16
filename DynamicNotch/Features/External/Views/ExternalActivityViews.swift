@@ -37,9 +37,28 @@ struct ExternalActivityCompactView: NotchCompactView {
         }
     }
 
-    /// With satellites the trailing ring no longer carries `tint` (a warning, say), so the title does.
+    /// When the segment ring replaces the progress ring it no longer carries `tint` (a warning, say),
+    /// so the title does.
     private var titleStyle: AnyShapeStyle {
-        payload.satellites.isEmpty ? AnyShapeStyle(.white.opacity(0.9)) : AnyShapeStyle(payload.tint.gradient)
+        usesSegmentRing ? AnyShapeStyle(payload.tint.gradient) : AnyShapeStyle(.white.opacity(0.9))
+    }
+
+    /// Segments only stand in for progress when the sender gives none: segments cover the started
+    /// sub-tasks, not the total, so 6 of 7 started flows would look nearly done out of 16.
+    private var usesSegmentRing: Bool { !payload.satellites.isEmpty && payload.progress == nil }
+
+    /// Progress ring for activities with satellites: `tint`, or red once any sub-task has failed.
+    private var satelliteProgressTint: Color {
+        payload.satellites.contains(.failed) ? ExternalActivityPayload.Satellite.failed.color : payload.tint
+    }
+
+    @ViewBuilder
+    private func satelliteRing(size: CGFloat, lineWidth: CGFloat) -> some View {
+        if let progress = payload.progress {
+            ExternalProgressRing(progress: progress, tint: satelliteProgressTint, size: size, lineWidth: lineWidth)
+        } else {
+            ExternalSegmentRing(satellites: payload.satellites, size: size, lineWidth: lineWidth)
+        }
     }
 
     @ViewBuilder
@@ -49,11 +68,7 @@ struct ExternalActivityCompactView: NotchCompactView {
         } else {
             HStack(spacing: 5) {
                 ExternalSatelliteCount(satellites: payload.satellites, size: 13)
-                ExternalSegmentRing(
-                    satellites: payload.satellites,
-                    size: capItemSize,
-                    lineWidth: isNotchlessScreen ? 2.2 : 2.4
-                )
+                satelliteRing(size: capItemSize, lineWidth: isNotchlessScreen ? 2.2 : 2.4)
             }
         }
     }
@@ -83,7 +98,7 @@ struct ExternalActivityCompactView: NotchCompactView {
     var minimal: some View {
         ZStack {
             if !payload.satellites.isEmpty {
-                ExternalSegmentRing(satellites: payload.satellites, size: 22, lineWidth: 2.2)
+                satelliteRing(size: 22, lineWidth: 2.2)
             } else if let progress = payload.progress {
                 ExternalProgressRing(progress: progress, tint: payload.tint, size: 22, lineWidth: 2.2)
             }
@@ -123,6 +138,8 @@ struct ExternalActivityExpandedView: View {
                     .font(.system(size: 13, weight: .semibold))
                     .monospacedDigit()
                     .foregroundStyle(payload.tint.gradient)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                     .contentTransition(.numericText())
             }
 
@@ -131,6 +148,10 @@ struct ExternalActivityExpandedView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.gray.opacity(0.55))
                     .lineLimit(2)
+            }
+
+            if !payload.items.isEmpty {
+                ExternalItemList(items: payload.items, header: payload.header)
             }
 
             if let progress = payload.progress {
@@ -147,9 +168,6 @@ struct ExternalActivityExpandedView: View {
                 .animation(.spring(response: 0.48, dampingFraction: 0.76), value: progress)
             }
 
-            if !payload.items.isEmpty {
-                ExternalItemList(items: payload.items)
-            }
         }
         .padding(.top, isNotchlessScreen ? 0 : 28)
         .padding(.horizontal, isNotchlessScreen ? 20 : 45)
@@ -297,12 +315,20 @@ struct ExternalItemList: View {
     static let headerHeight: CGFloat = 22
 
     let items: [ExternalActivityPayload.Item]
+    var header: String = ""
 
-    /// Height the list takes, for the notch's expanded size.
+    /// Height the list adds to the expanded notch, including the stack spacing above it.
     static func height(for items: [ExternalActivityPayload.Item]) -> CGFloat {
         guard !items.isEmpty else { return 0 }
         let rows = min(items.count, maxRows)
-        return headerHeight + CGFloat(rows) * rowHeight + (items.count > maxRows ? 16 : 0) + 8
+        return 8 + headerHeight + CGFloat(rows) * rowHeight
+    }
+
+    /// Running rows first, then the most recent finished ones, so the live work is never in "+N more".
+    private var shownItems: [ExternalActivityPayload.Item] {
+        let running = items.filter { $0.status == .running }
+        let finished = items.filter { $0.status != .running }.reversed()
+        return Array((running + finished).prefix(Self.maxRows))
     }
 
     private var running: Int { items.filter { $0.status == .running }.count }
@@ -312,7 +338,7 @@ struct ExternalItemList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Text(verbatim: "SUBAGENTS")
+                Text(verbatim: header.isEmpty ? "SUBAGENTS" : header.uppercased())
                     .font(.system(size: 10, weight: .semibold))
                     .tracking(0.8)
                     .foregroundStyle(.gray.opacity(0.8))
@@ -323,19 +349,12 @@ struct ExternalItemList: View {
             }
             .frame(height: Self.headerHeight)
 
-            ForEach(items.prefix(Self.maxRows)) { item in
+            ForEach(shownItems) { item in
                 ExternalItemRow(item: item)
                     .frame(height: Self.rowHeight)
             }
 
-            if items.count > Self.maxRows {
-                Text(verbatim: "+\(items.count - Self.maxRows) more")
-                    .font(.system(size: 10.5, weight: .medium))
-                    .foregroundStyle(.gray.opacity(0.7))
-                    .frame(height: 16)
-            }
         }
-        .padding(.top, 8)
     }
 
     @ViewBuilder
@@ -419,7 +438,7 @@ struct ExternalItemRow: View {
     /// m:ss, live while running; a finished row shows its duration, or nothing without `until`.
     @ViewBuilder
     private func elapsed(_ seconds: TimeInterval?) -> some View {
-        if let seconds {
+        if let seconds, seconds >= 1 || isRunning {
             let total = max(0, Int(seconds))
             Text(verbatim: total >= 3600
                  ? String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
