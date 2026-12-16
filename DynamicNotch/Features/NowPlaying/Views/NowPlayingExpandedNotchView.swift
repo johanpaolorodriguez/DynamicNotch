@@ -8,19 +8,18 @@
 import SwiftUI
 
 struct NowPlayingExpandedNotchView: View {
-    @Environment(\.notchScale) var scale
     @Environment(\.isNotchlessScreen) var isNotchlessScreen
     @Environment(\.locale) private var locale
-    
+
     @ObservedObject var nowPlayingViewModel: NowPlayingViewModel
     @ObservedObject var settings: MediaAndFilesSettingsStore
     @ObservedObject var applicationSettings: ApplicationSettingsStore
-    
+
     let onOpenPlaybackSource: @MainActor () -> Void
-    
+
     @State private var scrubProgress: CGFloat?
     private let detailedPresentationSource = "nowPlaying.notch.expanded"
-    
+
     private var resolvedSnapshot: NowPlayingSnapshot {
         nowPlayingViewModel.snapshot ?? NowPlayingSnapshot(
             title: locale.dn("notch.nowPlaying.nothingPlaying", fallback: "Nothing Playing"),
@@ -33,10 +32,15 @@ struct NowPlayingExpandedNotchView: View {
             refreshedAt: .now
         )
     }
-    
+
+    /// Width of the title and artist lines: the island minus the shared horizontal padding.
+    private var bodyWidth: CGFloat {
+        LiveActivityLayout.expandedWidth - 2 * LiveActivityLayout.horizontalPadding(isNotchless: isNotchlessScreen)
+    }
+
     var body: some View {
         let snapshot = resolvedSnapshot
-        
+
         return TimelineView(.periodic(from: .now, by: progressTick(for: snapshot))) { context in
             timelineContent(snapshot: snapshot, at: context.date)
         }
@@ -53,203 +57,158 @@ struct NowPlayingExpandedNotchView: View {
             )
         }
     }
-    
+
     private func timelineContent(snapshot: NowPlayingSnapshot, at date: Date) -> some View {
         let elapsedTime = nowPlayingViewModel.snapshot != nil ? nowPlayingViewModel.elapsedTime(at: date) : snapshot.elapsedTime
         let progress = progressValue(elapsedTime: elapsedTime, duration: snapshot.duration)
         let displayedProgress = min(max(scrubProgress ?? progress, 0), 1)
         let displayedElapsedTime = snapshot.duration > 0 ? TimeInterval(displayedProgress) * snapshot.duration : elapsedTime
-        let appearance = settings.nowPlayingAppearanceOptions
-        
-        return VStack(spacing: 12) {
-            headerSection(snapshot: snapshot, appearance: appearance)
-            
-            PlayerProgressBar(
-                progress: displayedProgress,
-                displayedElapsedTime: displayedElapsedTime,
-                duration: snapshot.duration,
-                isInteractive: snapshot.duration > 0,
-                onScrubChanged: { newProgress in
-                    scrubProgress = newProgress
-                },
-                onScrubEnded: { newProgress in
-                    nowPlayingViewModel.seek(to: snapshot.duration * TimeInterval(newProgress))
-                    scrubProgress = nil
-                }
+
+        return LiveActivityExpandedLayout {
+            artworkEar(snapshot: snapshot)
+        } trailingEar: {
+            spectrum(snapshot: snapshot, barHeight: 16, barWidth: 2.2)
+                .frame(width: 22, height: 16)
+        } content: {
+            VStack(alignment: .leading, spacing: 5) {
+                trackInfo(snapshot: snapshot)
+                PlayerProgressBar(
+                    progress: displayedProgress,
+                    displayedElapsedTime: displayedElapsedTime,
+                    duration: snapshot.duration,
+                    isInteractive: snapshot.duration > 0,
+                    onScrubChanged: { newProgress in
+                        scrubProgress = newProgress
+                    },
+                    onScrubEnded: { newProgress in
+                        nowPlayingViewModel.seek(to: snapshot.duration * TimeInterval(newProgress))
+                        scrubProgress = nil
+                    },
+                    style: .liveActivity
+                )
+                transport(snapshot: snapshot)
+            }
+        }
+    }
+
+    /// Artwork in the left ear. Tapping it opens the playback source, as the title does.
+    private func artworkEar(snapshot: NowPlayingSnapshot) -> some View {
+        Button(action: {
+            openPlaybackSource()
+        }) {
+            ArtworkView(
+                nowPlayingViewModel: nowPlayingViewModel,
+                width: LiveActivityLayout.earArtworkSize,
+                height: LiveActivityLayout.earArtworkSize,
+                cornerRadius: 6,
+                usesFlipAnimation: true
             )
-            controlsSection(snapshot: snapshot, appearance: appearance)
+            .contentShape(Rectangle())
         }
-        .padding(.top, isNotchlessScreen ? 0 : 16)
-        .padding(.horizontal, isNotchlessScreen ? 22 : 52)
+        .buttonStyle(PlaybackSourceButtonStyle())
+        .disabled(!nowPlayingViewModel.canOpenPlaybackSource)
     }
-    
-    @ViewBuilder
-    private func headerSection(snapshot: NowPlayingSnapshot, appearance: NowPlayingAppearanceOptions) -> some View {
-        HStack(spacing: 15) {
-            Button(action: {
-                openPlaybackSource()
-            }) {
-                ArtworkView(
-                    nowPlayingViewModel: nowPlayingViewModel,
-                    width: 56,
-                    height: 56,
-                    cornerRadius: 14,
-                    usesFlipAnimation: true
+
+    /// Title over artist. Both lines scroll when they are too long for the island.
+    private func trackInfo(snapshot: NowPlayingSnapshot) -> some View {
+        Button(action: {
+            openPlaybackSource()
+        }) {
+            VStack(alignment: .leading, spacing: 1) {
+                MarqueeText(
+                    .constant(displayTitle(for: snapshot)),
+                    font: LiveActivityFont.title,
+                    nsFont: .headline,
+                    textColor: LiveActivityColor.primary,
+                    backgroundColor: .clear,
+                    minDuration: 2.0,
+                    frameWidth: bodyWidth
                 )
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PlaybackSourceButtonStyle())
-            .disabled(!nowPlayingViewModel.canOpenPlaybackSource)
-            
-            HStack(alignment: .top, spacing: 10) {
-                Button(action: {
-                    openPlaybackSource()
-                }) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        MarqueeText(
-                            .constant(displayTitle(for: snapshot)),
-                            font: .system(size: 16, weight: .medium),
-                            nsFont: .headline,
-                            textColor: .white,
-                            backgroundColor: .clear,
-                            minDuration: 2.0,
-                            frameWidth: 170
-                        )
-                        
-                        MarqueeText(
-                            .constant(displayArtist(for: snapshot)),
-                            font: .system(size: 14, weight: .light),
-                            nsFont: .headline,
-                            textColor: .white.opacity(0.5),
-                            backgroundColor: .clear,
-                            minDuration: 3.0,
-                            frameWidth: 170
-                        )
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PlaybackSourceButtonStyle())
-                .disabled(!nowPlayingViewModel.canOpenPlaybackSource)
-                
-                Spacer()
-                
-                LightweightNowPlayingEqualizerView(
-                    isPlaying: snapshot.isPlaying,
-                    colors: [
-                        nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
-                        nowPlayingViewModel.artworkPalette.equalizerBaseColor
-                    ],
-                    barHeight: 20,
-                    barWidth: 2.6,
-                    spectrumProvider: nowPlayingViewModel.audioSpectrum,
-                    useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled
+
+                MarqueeText(
+                    .constant(displayArtist(for: snapshot)),
+                    font: LiveActivityFont.subtitle,
+                    nsFont: .headline,
+                    textColor: LiveActivityColor.secondary,
+                    backgroundColor: .clear,
+                    minDuration: 3.0,
+                    frameWidth: bodyWidth
                 )
-                .frame(width: 25, height: 20)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PlaybackSourceButtonStyle())
+        .disabled(!nowPlayingViewModel.canOpenPlaybackSource)
+    }
+
+    /// Spectrum in the right ear, and the bubble's spectrum. Same bars, tinted from the artwork.
+    private func spectrum(snapshot: NowPlayingSnapshot, barHeight: CGFloat, barWidth: CGFloat) -> some View {
+        LightweightNowPlayingEqualizerView(
+            isPlaying: snapshot.isPlaying,
+            colors: [
+                nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
+                nowPlayingViewModel.artworkPalette.equalizerBaseColor
+            ],
+            barHeight: barHeight,
+            barWidth: barWidth,
+            spectrumProvider: nowPlayingViewModel.audioSpectrum,
+            useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled
+        )
+    }
+
+    /// Transport only: back, play or pause, forward. Favourite and output picker stay behind the click.
+    private func transport(snapshot: NowPlayingSnapshot) -> some View {
+        HStack(spacing: 22) {
+            PlayerControlButton(
+                systemImage: "backward.fill",
+                fontSize: 20,
+                width: 48,
+                height: 34,
+                feedbackStyle: .backward
+            ) {
+                nowPlayingViewModel.previousTrack()
+            }
+
+            PlayerControlButton(
+                systemImage: snapshot.isPlaying ? "pause.fill" : "play.fill",
+                fontSize: 26,
+                width: 48,
+                height: 34,
+                feedbackStyle: .playPause
+            ) {
+                nowPlayingViewModel.togglePlayPause()
+            }
+
+            PlayerControlButton(
+                systemImage: "forward.fill",
+                fontSize: 20,
+                width: 48,
+                height: 34,
+                feedbackStyle: .forward
+            ) {
+                nowPlayingViewModel.nextTrack()
             }
         }
+        .frame(maxWidth: .infinity)
     }
-    
-    @ViewBuilder
-    private func controlsSection(snapshot: NowPlayingSnapshot, appearance: NowPlayingAppearanceOptions) -> some View {
-        ZStack {
-            HStack(spacing: 15) {
-                if appearance.showsFavoriteButton {
-                    FavoriteTrackButton(
-                        nowPlayingViewModel: nowPlayingViewModel,
-                        width: 42,
-                        height: 42,
-                        fontSize: 21
-                    )
-                }
-                HStack(spacing: 25) {
-                    PlayerControlButton(
-                        systemImage: "backward.fill",
-                        fontSize: 22,
-                        width: 42,
-                        height: 42,
-                        feedbackStyle: .backward
-                    ) {
-                        nowPlayingViewModel.previousTrack()
-                    }
-                    
-                    PlayerControlButton(
-                        systemImage: snapshot.isPlaying ? "pause.fill" : "play.fill",
-                        fontSize: 32,
-                        width: 42,
-                        height: 42,
-                        feedbackStyle: .playPause
-                    ) {
-                        nowPlayingViewModel.togglePlayPause()
-                    }
-                    
-                    PlayerControlButton(
-                        systemImage: "forward.fill",
-                        fontSize: 22,
-                        width: 42,
-                        height: 42,
-                        feedbackStyle: .forward
-                    ) {
-                        nowPlayingViewModel.nextTrack()
-                    }
-                }
-                if appearance.showsOutputDeviceButton {
-                    AudioOutputRoutePickerButton(
-                        nowPlayingViewModel: nowPlayingViewModel,
-                        width: 42,
-                        height: 42,
-                        fontSize: 21
-                    )
-                }
-            }
-        }
-    }
-    
+
     private func displayTitle(for snapshot: NowPlayingSnapshot) -> String {
         snapshot.title.trimmed.isEmpty ? locale.dn("notch.nowPlaying.unknownTrack", fallback: "Unknown Track") : snapshot.title
     }
-    
+
     private func displayArtist(for snapshot: NowPlayingSnapshot) -> String {
         snapshot.artist.trimmed.isEmpty ? locale.dn("notch.nowPlaying.unknownArtist", fallback: "Unknown Artist") : snapshot.artist
     }
-    
-    private func displayAlbum(for snapshot: NowPlayingSnapshot) -> String {
-        snapshot.album.trimmed.isEmpty ? locale.dn("notch.nowPlaying.unknownAlbum", fallback: "Unknown Album") : snapshot.album
-    }
-    
+
     private func progressValue(elapsedTime: TimeInterval, duration: TimeInterval) -> CGFloat {
         guard duration > 0 else { return 0 }
         return min(max(CGFloat(elapsedTime / duration), 0), 1)
     }
-    
-    private func formattedTime(_ time: TimeInterval) -> String {
-        guard time.isFinite else { return "--:--" }
-        
-        let totalSeconds = max(0, Int(time.rounded()))
-        let hours = totalSeconds / 3600
-        let minutes = (totalSeconds % 3600) / 60
-        let seconds = totalSeconds % 60
-        
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-        }
-        
-        return String(format: "%02d:%02d", minutes, seconds)
-    }
-    
-    private func playbackStatusColor(for snapshot: NowPlayingSnapshot) -> Color {
-        if nowPlayingViewModel.snapshot == nil {
-            return .white.opacity(0.48)
-        }
-        
-        return snapshot.isPlaying ?
-        Color(red: 0.97, green: 0.73, blue: 0.32) :
-            .white.opacity(0.48)
-    }
-    
+
     private func progressTick(for snapshot: NowPlayingSnapshot) -> TimeInterval {
         snapshot.isPlaying ? 0.25 : 30.0
     }
-    
+
     private func openPlaybackSource() {
         guard nowPlayingViewModel.canOpenPlaybackSource else { return }
         nowPlayingViewModel.openPlaybackSource()
