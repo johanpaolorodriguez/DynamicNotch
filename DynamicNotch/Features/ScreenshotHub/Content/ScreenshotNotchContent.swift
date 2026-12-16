@@ -3,26 +3,33 @@ import SwiftUI
 struct ScreenshotNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     let id = NotchContentRegistry.Screenshot.active.id
     let viewModel: ScreenshotViewModel
-    
+
     var priority: Int { NotchContentRegistry.Screenshot.active.priority }
     var allowsPressScaleEffect: Bool { false }
-    
+
+    var strokeColor: Color {
+        LiveActivityLayout.keyline(LiveActivityColor.primary)
+    }
+
+    /// Body under the ear row: the thumbnail.
+    private static let bodyHeight: CGFloat = 44
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 160, height: baseHeight + 105)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.bodyHeight)
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 230, height: baseHeight + 100)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.bodyHeight)
     }
-    
+
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        return (top: 28, bottom: 40)
+        LiveActivityLayout.expandedCornerRadius
     }
-    
+
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.3
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
-    
+
     @MainActor
     func compactView() -> AnyView {
         AnyView(ScreenshotNotchView(screenshotViewModel: viewModel))

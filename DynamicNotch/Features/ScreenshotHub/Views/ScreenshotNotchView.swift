@@ -1,89 +1,66 @@
 import SwiftUI
 
+/// The screenshot card on the shared frame: the camera glyph in the left ear, the save location in
+/// the right ear, and the thumbnail as the body. The thumbnail drags out, and a click opens Markup.
+/// There are no buttons in the frame; Copy and Delete move to the context menu.
 struct ScreenshotNotchView: View {
     @ObservedObject var screenshotViewModel: ScreenshotViewModel
-    @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @Environment(\.locale) private var locale
-    
-    var body: some View {
-        VStack {
-            HStack {
-                leftContent
-                Spacer()
-                screenshotPreview
-            }
-            .padding(.horizontal, 10)
-            
-            buttons
-        }
-        .padding(.top, isNotchlessScreen ? 10 : 25)
-        .padding(.horizontal, isNotchlessScreen ? 15 : 40)
-    }
-    
-    private var leftContent: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                Image(systemName: "camera.viewfinder")
-                    .font(.system(size: 18))
-                    .foregroundStyle(.gray)
 
-                Text(locale.dn("notch.screenshot.title", fallback: "Screenshot"))
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundColor(.gray)
+    var body: some View {
+        LiveActivityExpandedLayout {
+            LiveActivityGlyph(systemName: "camera.viewfinder", tint: LiveActivityColor.primary)
+        } trailingEar: {
+            Text(verbatim: screenshotViewModel.savedLocation)
+                .foregroundStyle(LiveActivityColor.secondary)
+        } content: {
+            HStack(spacing: 12) {
+                thumbnail
+                LiveActivityTitleStack(
+                    title: title,
+                    subtitle: locale.dn("notch.screenshot.dragHint", fallback: "Drag to share · click to mark up")
+                )
             }
-            Text(locale.dnFormat("notch.screenshot.savedTo", fallback: "Saved to \"%@\"", screenshotViewModel.savedLocation))
-                .font(.system(size: 16, weight: .regular))
-                .foregroundColor(.white)
-                .lineLimit(1)
+        }
+        .contextMenu {
+            Button(locale.dn("notch.action.copy", fallback: "Copy")) {
+                screenshotViewModel.copyImageToClipboard()
+            }
+            Button(locale.dn("notch.action.delete", fallback: "Delete"), role: .destructive) {
+                screenshotViewModel.deleteScreenshot()
+            }
         }
     }
-    
-    private var screenshotPreview: some View {
-        VStack {
-            if let screenshot = screenshotViewModel.activeScreenshot {
-                ZStack(alignment: .topTrailing) {
-                    Button(action: {
-                        screenshotViewModel.openEditingWindow()
-                    }) {
-                        Color.clear
-                            .frame(width: 50, height: 50)
-                            .overlay(
-                                Image(nsImage: screenshot.previewImage)
-                                    .resizable()
-                                    .interpolation(.high)
-                                    .antialiased(true)
-                                    .scaledToFill()
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                    }
-                    .buttonStyle(.plain)
-                    .onDrag {
-                        screenshotViewModel.markAsDropped()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                            screenshotViewModel.dismiss()
-                        }
-                        return screenshotViewModel.makeItemProvider(for: screenshot)
-                    }
+
+    private var title: String {
+        guard let screenshot = screenshotViewModel.activeScreenshot else {
+            return locale.dn("notch.screenshot.title", fallback: "Screenshot")
+        }
+        return URL(fileURLWithPath: screenshot.fileName).deletingPathExtension().lastPathComponent
+    }
+
+    @ViewBuilder
+    private var thumbnail: some View {
+        if let screenshot = screenshotViewModel.activeScreenshot {
+            Button(action: {
+                screenshotViewModel.openEditingWindow()
+            }) {
+                Image(nsImage: screenshot.previewImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .antialiased(true)
+                    .scaledToFill()
+                    .frame(width: 64, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: LiveActivityLayout.tileCornerRadius - 6, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .onDrag {
+                screenshotViewModel.markAsDropped()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    screenshotViewModel.dismiss()
                 }
+                return screenshotViewModel.makeItemProvider(for: screenshot)
             }
-        }
-    }
-    
-    private var buttons: some View {
-        HStack {
-            Button(action: { screenshotViewModel.copyImageToClipboard() }) {
-                Text(locale.dn("notch.action.copy", fallback: "Copy"))
-                    .fontWeight(.medium)
-                    .foregroundStyle(.white)
-            }
-            .buttonStyle(PrimaryButtonStyle(height: 35, backgroundColor: .gray.opacity(0.25)))
-            
-            Button(action: { screenshotViewModel.deleteScreenshot() }) {
-                Text(locale.dn("notch.action.delete", fallback: "Delete"))
-                    .fontWeight(.medium)
-                    .foregroundStyle(.red)
-            }
-            .buttonStyle(PrimaryButtonStyle(height: 35, backgroundColor: .red.opacity(0.25)))
         }
     }
 }

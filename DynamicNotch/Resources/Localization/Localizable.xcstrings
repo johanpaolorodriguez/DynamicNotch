@@ -28844,6 +28844,47 @@
         }
       }
     },
+    "notch.screenshot.dragHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Teilen ziehen · zum Markieren klicken"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to share · click to mark up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra para compartir · haz clic para anotar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glisser pour partager · cliquer pour annoter"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перетащите, чтобы поделиться · нажмите, чтобы разметить"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动以分享 · 点击以标注"
+          }
+        }
+      }
+    },
     "notch.screenshot.title": {
       "extractionState": "manual",
       "localizations": {
