@@ -33,40 +33,45 @@ struct ScreenRecordingContent: NotchContentProtocol, DynamicIslandCustomizable {
     var priority: Int { NotchContentRegistry.ScreenRecording.active.priority }
     var isExpandable: Bool { true }
     var supportsMinimalPresentation: Bool { true }
-    var strokeColor: Color { .red.opacity(0.3) }
+    var strokeColor: Color { LiveActivityLayout.keyline(.red) }
 
+    /// Body: the stop ring, 44 pt.
+    private static let expandedBodyHeight: CGFloat = 44
+
+    /// Compact style shows only the dot, so it takes one 56 pt side. Detailed takes both sides.
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
         switch style {
         case .compact:
-            return .init(width: baseWidth + 60, height: baseHeight)
+            return .init(width: baseWidth + LiveActivityLayout.compactSideWidth, height: baseHeight)
         case .detailed:
-            return .init(width: baseWidth + 115, height: baseHeight)
+            return LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
         }
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
         switch style {
         case .compact:
-            return .init(width: baseWidth + 50, height: baseHeight)
+            // One side of the notchless island, which has no camera gap.
+            return .init(width: baseWidth + LiveActivityLayout.compactSideWidth - 6, height: baseHeight)
         case .detailed:
-            return .init(width: baseWidth + 105, height: baseHeight)
+            return LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
         }
     }
 
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 130, height: baseHeight + 60)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 210, height: baseHeight + 50)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        return (top: 24, bottom: 42)
+        LiveActivityLayout.expandedCornerRadius
     }
 
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        return baseHeight * 0.5
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
 
     @MainActor
