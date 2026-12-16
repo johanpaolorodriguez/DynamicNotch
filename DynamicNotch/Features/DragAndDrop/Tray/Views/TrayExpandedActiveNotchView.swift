@@ -10,25 +10,25 @@ import QuickLookUI
 internal import AppKit
 
 struct TrayExpandedActiveNotchView: View {
-    @Environment(\.notchScale) private var scale
-    @Environment(\.isNotchlessScreen) private var isNotchlessScreen
-    @Environment(\.locale) private var locale
     @ObservedObject var fileTrayViewModel: FileTrayViewModel
     @ObservedObject var mediaSettings: MediaAndFilesSettingsStore
     
     var body: some View {
-        VStack(alignment: .leading) {
+        LiveActivityExpandedLayout {
+            LiveActivityGlyph(systemName: "tray.full.fill", tint: LiveActivityColor.primary)
+        } trailingEar: {
+            Text(verbatim: "\(fileTrayViewModel.count)")
+                .foregroundStyle(LiveActivityColor.secondary)
+        } content: {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     trayItemViews
                 }
             }
-            .frame(maxHeight: 100)
+            .frame(height: TrayActiveNotchContent.tileHeight)
         }
-        .padding(.top, isNotchlessScreen ? 20 : 30)
-        .padding(.horizontal, isNotchlessScreen ? 15 : 38)
     }
-    
+
     @ViewBuilder
     private var trayItemViews: some View {
         ForEach(fileTrayViewModel.items) { item in

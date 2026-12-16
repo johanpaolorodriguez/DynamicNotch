@@ -7,6 +7,13 @@
 
 import SwiftUI
 
+/// How the scrubber labels its times. `standard` is the lock screen and the default; `liveActivity`
+/// shows medium-weight text and the time remaining (-1:13) on the right, as the notch design asks.
+enum PlayerProgressBarStyle: Equatable {
+    case standard
+    case liveActivity
+}
+
 struct PlayerProgressBar: View {
     @Environment(\.onScrubbingChanged) private var onScrubbingChanged
 
@@ -16,16 +23,17 @@ struct PlayerProgressBar: View {
     let isInteractive: Bool
     let onScrubChanged: (CGFloat) -> Void
     let onScrubEnded: (CGFloat) -> Void
-    
+    var style: PlayerProgressBarStyle = .standard
+
     @State private var scaleEffect: Bool = false
     @State private var isHovering: Bool = false
-    
+
     var body: some View {
         HStack(spacing: 10) {
             Text(formattedTime(displayedElapsedTime))
-                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .font(leadingLabelFont)
                 .monospacedDigit()
-                .foregroundStyle(scaleEffect ? .white : .white.opacity(0.4))
+                .foregroundStyle(labelColor)
                 .fixedSize(horizontal: true, vertical: false)
             
             GeometryReader { proxy in
@@ -73,10 +81,10 @@ struct PlayerProgressBar: View {
             .frame(maxWidth: .infinity)
             .frame(height: 18)
             
-            Text(duration > 0 ? formattedTime(duration) : "--:--")
-                .font(.system(size: 10, weight: .medium, design: .rounded))
+            Text(trailingLabel)
+                .font(leadingLabelFont)
                 .monospacedDigit()
-                .foregroundStyle(scaleEffect ? .white : .white.opacity(0.4))
+                .foregroundStyle(labelColor)
                 .fixedSize(horizontal: true, vertical: false)
         }
         .frame(maxWidth: .infinity)
@@ -85,7 +93,35 @@ struct PlayerProgressBar: View {
         }
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: scaleEffect)
     }
-    
+
+    private var leadingLabelFont: Font {
+        switch style {
+        case .standard:
+            return .system(size: 10, weight: .medium, design: .rounded)
+        case .liveActivity:
+            return LiveActivityFont.rowDetail
+        }
+    }
+
+    private var labelColor: Color {
+        switch style {
+        case .standard:
+            return scaleEffect ? .white : .white.opacity(0.4)
+        case .liveActivity:
+            return scaleEffect ? .white : LiveActivityColor.secondary
+        }
+    }
+
+    private var trailingLabel: String {
+        guard duration > 0 else { return "--:--" }
+        switch style {
+        case .standard:
+            return formattedTime(duration)
+        case .liveActivity:
+            return "-" + formattedTime(max(duration - displayedElapsedTime, 0))
+        }
+    }
+
     private func progress(at locationX: CGFloat, in width: CGFloat) -> CGFloat {
         guard width > 0 else { return 0 }
         return min(max(locationX / width, 0), 1)

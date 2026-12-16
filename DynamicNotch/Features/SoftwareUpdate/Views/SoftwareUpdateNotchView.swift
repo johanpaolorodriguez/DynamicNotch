@@ -10,28 +10,19 @@ import SwiftUI
 struct SoftwareUpdateNotchView: NotchCompactView {
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 6 : 13 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 4 : 11 }
-    
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+
+    /// The bare mark in the left ear, the same as the expanded view.
     var compactLeading: some View {
-        Image("logo")
-            .resizable()
-            .interpolation(.high)
-            .antialiased(true)
-            .scaledToFill()
-            .frame(width: isNotchlessScreen ? 20 : 24, height: isNotchlessScreen ? 20 : 24)
-            .cornerRadius(6)
+        LiveActivityGlyph(systemName: SoftwareUpdateMark.symbol, tint: LiveActivityColor.primary, size: 20)
     }
 
     var compactTrailing: some View {
-        Image(systemName: "arrow.down.circle.fill")
-            .font(.system(size: isNotchlessScreen ? 18 : 21, weight: .semibold))
-            .foregroundStyle(.blue)
+        LiveActivityGlyph(systemName: "arrow.down.circle.fill", tint: SoftwareUpdateMark.tint, size: 20)
     }
 
     var minimal: some View {
-        Image(systemName: "arrow.down.circle.fill")
-            .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(.blue)
+        LiveActivityGlyph(systemName: "arrow.down.circle.fill", tint: SoftwareUpdateMark.tint, size: 24)
     }
 }

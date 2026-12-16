@@ -28,14 +28,14 @@ struct NowPlayingNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     
     var priority: Int { NotchContentRegistry.Media.nowPlaying.priority }
 
-    /// Outline tinted with the artwork's highlight color (gray when there's no artwork).
+    /// Keyline in the artwork's highlight colour (white when there's no artwork).
     @MainActor
     var strokeColor: Color {
         let palette = nowPlayingViewModel.artworkPalette
-        guard palette != .fallback else { return .white.opacity(0.2) }
-        return Color(nsColor: palette.equalizerHighlightColor).opacity(0.55)
+        guard palette != .fallback else { return LiveActivityLayout.keyline(.white) }
+        return LiveActivityLayout.keyline(Color(nsColor: palette.equalizerHighlightColor))
     }
-    
+
     var isExpandable: Bool { true }
     var supportsMinimalPresentation: Bool { true }
 
@@ -46,25 +46,28 @@ struct NowPlayingNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
             nowPlayingViewModel.openPlaybackSource()
         }
     }
-    
+
+    /// Ear row, title and artist, scrubber, and transport.
+    private static let expandedBodyHeight: CGFloat = 98
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 70, height: baseHeight)
+        LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 65, height: baseHeight)
+        LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
-    
+
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 180, height: baseHeight + 160)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 250, height: baseHeight + 150)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        (top: 34, bottom: 44)
+        LiveActivityLayout.expandedCornerRadius
     }
 
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
@@ -72,7 +75,7 @@ struct NowPlayingNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
 
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.2
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
     
     @MainActor

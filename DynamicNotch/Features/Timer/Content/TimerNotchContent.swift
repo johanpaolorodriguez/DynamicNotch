@@ -59,11 +59,11 @@ struct TimerNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
 
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + minimalTimerSize, height: baseHeight)
+        LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + minimalTimerSize - 10, height: baseHeight)
+        LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
 
     /// Body: the 44 pt digits beside the 44 pt round controls.

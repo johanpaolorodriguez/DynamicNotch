@@ -9,10 +9,10 @@ import SwiftUI
 
 struct NowPlayingMinimalNotchView: NotchCompactView {
     @Environment(\.isNotchlessScreen) var isNotchlessScreen
-    
+
     @ObservedObject var nowPlayingViewModel: NowPlayingViewModel
     @ObservedObject var settings: MediaAndFilesSettingsStore
-    
+
     private var resolvedSnapshot: NowPlayingSnapshot {
         nowPlayingViewModel.snapshot ?? NowPlayingSnapshot(
             title: "Nothing Playing",
@@ -25,52 +25,44 @@ struct NowPlayingMinimalNotchView: NotchCompactView {
             refreshedAt: .now
         )
     }
-    
-    private var artworkSize: CGFloat {
-        isNotchlessScreen ? 19 : 22
-    }
 
-    private var artworkCornerRadius: CGFloat {
-        // Concentric with the outer capsule cap (R=15.5pt, inset=6pt -> r=9.5pt) on Dynamic Island,
-        // and concentric continuous squircle on notched displays.
-        isNotchlessScreen ? artworkSize / 2 : 6
-    }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 6 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 6 : 14 }
-
+    /// Artwork in the left ear, the same placement as the expanded view.
     var compactLeading: some View {
         ArtworkView(
             nowPlayingViewModel: nowPlayingViewModel,
-            width: artworkSize,
-            height: artworkSize,
-            cornerRadius: artworkCornerRadius,
+            width: LiveActivityLayout.earArtworkSize,
+            height: LiveActivityLayout.earArtworkSize,
+            cornerRadius: 6,
             usesFlipAnimation: true
         )
     }
-    
+
+    /// Spectrum in the right ear.
     var compactTrailing: some View {
+        spectrum(barHeight: 16, barWidth: 2.2)
+            .frame(width: 22, height: 16)
+    }
+
+    /// The bubble keeps the live spectrum, not a logo (HIG minimal).
+    var minimal: some View {
+        spectrum(barHeight: 18, barWidth: 2.4)
+            .frame(width: 24, height: 18)
+    }
+
+    private func spectrum(barHeight: CGFloat, barWidth: CGFloat) -> some View {
         LightweightNowPlayingEqualizerView(
             isPlaying: resolvedSnapshot.isPlaying,
             colors: [
                 nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
                 nowPlayingViewModel.artworkPalette.equalizerBaseColor
             ],
-            barHeight: isNotchlessScreen ? 16 : 18,
-            barWidth: 2.1,
+            barHeight: barHeight,
+            barWidth: barWidth,
             spectrumProvider: nowPlayingViewModel.audioSpectrum,
             useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled
-        )
-        .frame(width: 22, height: artworkSize)
-    }
-
-    var minimal: some View {
-        ArtworkView(
-            nowPlayingViewModel: nowPlayingViewModel,
-            width: 18,
-            height: 18,
-            cornerRadius: 5,
-            usesFlipAnimation: true
         )
     }
 }

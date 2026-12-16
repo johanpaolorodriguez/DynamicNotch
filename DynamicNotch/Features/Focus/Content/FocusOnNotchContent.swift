@@ -22,7 +22,7 @@ struct FocusOnNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
     
     var strokeColor: Color {
-        focusModeType.tint.opacity(0.3)
+        LiveActivityLayout.keyline(focusModeType.tint)
     }
     
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
@@ -33,20 +33,23 @@ struct FocusOnNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         return .init(width: baseWidth + 65, height: baseHeight)
     }
 
+    /// Body: mode name and one subtitle line.
+    private static let expandedBodyHeight: CGFloat = 40
+
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 140, height: baseHeight + 60)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 200, height: baseHeight + 50)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        (top: 24, bottom: 40)
+        LiveActivityLayout.expandedCornerRadius
     }
 
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.5
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
 
     @MainActor
