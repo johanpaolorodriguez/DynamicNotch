@@ -11,24 +11,24 @@ struct TrayActiveNotchView: NotchCompactView {
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @ObservedObject var fileTrayViewModel: FileTrayViewModel
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 5 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 8 : 15 }
-    
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+
+    /// Same placement as the expanded ears: tray glyph left, item count right.
     var compactLeading: some View {
-        Image(systemName: "tray.full.fill")
-            .font(.system(size: isNotchlessScreen ? 16 : 18, weight: .semibold))
-            .foregroundStyle(.white)
+        LiveActivityGlyph(systemName: "tray.full.fill", tint: LiveActivityColor.primary)
     }
 
     var compactTrailing: some View {
-        Text("\(fileTrayViewModel.count)")
-            .font(.system(size: 16, design: .rounded))
-            .foregroundStyle(.white)
+        Text(verbatim: "\(fileTrayViewModel.count)")
+            .font(LiveActivityFont.ear)
+            .foregroundStyle(LiveActivityColor.secondary)
     }
 
+    /// The bubble shows the live count, not a logo.
     var minimal: some View {
-        Image(systemName: "tray.full.fill")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
+        Text(verbatim: "\(fileTrayViewModel.count)")
+            .font(LiveActivityFont.ear)
+            .foregroundStyle(LiveActivityColor.primary)
     }
 }

@@ -16,26 +16,36 @@ struct TrayActiveNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     var isExpandable: Bool { true }
     var supportsMinimalPresentation: Bool { true }
     
+    var strokeColor: Color { LiveActivityLayout.keyline(.white) }
+
+    /// File tiles are the main element: 94 pt tall with 16 pt corners, concentric with the
+    /// island's 30 pt corners at the 14 pt margin.
+    static let tileHeight: CGFloat = 94
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 75, height: baseHeight)
+        LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
+    }
+
+    func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
+        LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
 
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 200, height: baseHeight + 110)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.tileHeight)
     }
-    
+
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 280, height: baseHeight + 110)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.tileHeight)
     }
-    
+
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        (top: 24, bottom: 34)
+        LiveActivityLayout.expandedCornerRadius
     }
-    
+
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.25
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
-    
+
     @MainActor
     func compactView() -> AnyView {
         AnyView(TrayActiveNotchView(fileTrayViewModel: fileTrayViewModel))
