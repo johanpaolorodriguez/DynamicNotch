@@ -86,14 +86,9 @@ final class NotchViewModel: ObservableObject, NotchCommandDispatching {
         displayedSecondaryLiveActivityContent != nil
     }
 
-    var splitLeadingOffsetX: CGFloat {
-        guard isSplitMinimalLeadingActive else {
-            return 0
-        }
-        let currentWidth = min(interactiveNotchSize.width, displayedBaseNotchSize.width)
-        let extraWidth = max(0, currentWidth - notchModel.baseWidth)
-        return -(extraWidth * 0.5)
-    }
+    /// The pill stays centred beside a second activity: it keeps its full compact layout and the
+    /// other activity sits to its right as a bubble.
+    var splitLeadingOffsetX: CGFloat { 0 }
 
     var displayedPresentationID: String? {
         displayedNotchModel.presentationID

@@ -82,15 +82,8 @@ struct NotchModel: Equatable {
                 ? content.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
                 : content.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight)
         } else if isDynamicIsland {
-            let fullSize = content.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
-            if secondaryLiveActivityContent != nil &&
-               alertContent == nil &&
-               fullSize.height <= baseHeight {
-                let extraWidth = max(0, fullSize.width - baseWidth)
-                resolvedSize = CGSize(width: baseWidth + extraWidth * 0.5, height: fullSize.height)
-            } else {
-                resolvedSize = fullSize
-            }
+            // Beside a second activity the pill keeps its full compact size; the other one is a bubble.
+            resolvedSize = content.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
         } else {
             resolvedSize = content.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
         }

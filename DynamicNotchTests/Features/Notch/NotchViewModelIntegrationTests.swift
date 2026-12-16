@@ -2139,7 +2139,7 @@ final class NotchViewModelIntegrationTests: XCTestCase {
     }
 
     @MainActor
-    func testSplitLeadingDismissKeepsRightEdgeFixedAndShrinksOnlyLeftSide() async {
+    func testSplitPillKeepsFullWidthCentredAndShrinksOnDismiss() async {
         let viewModel = NotchViewModel(
             settings: TestNotchSettings(),
             hideDelay: 0.01,
@@ -2179,12 +2179,14 @@ final class NotchViewModelIntegrationTests: XCTestCase {
         let initialState = await MainActor.run {
             (
                 width: viewModel.presentedNotchSize.width,
-                offsetX: viewModel.splitLeadingOffsetX
+                offsetX: viewModel.splitLeadingOffsetX,
+                style: viewModel.isSplitMinimalLeadingActive
             )
         }
-        let initialLeftEdge = initialState.offsetX - initialState.width * 0.5
-        let initialRightEdge = initialState.offsetX + initialState.width * 0.5
-        XCTAssertEqual(initialRightEdge, baseWidth * 0.5, accuracy: 0.001)
+        // Beside a second activity the pill keeps its full compact width and stays centred.
+        XCTAssertTrue(initialState.style)
+        XCTAssertEqual(initialState.width, baseWidth + 100, accuracy: 0.001)
+        XCTAssertEqual(initialState.offsetX, 0, accuracy: 0.001)
 
         viewModel.updateSwipeStretch(for: .horizontalDismiss, progress: 1.0)
         let dismissState = await MainActor.run {
@@ -2193,12 +2195,9 @@ final class NotchViewModelIntegrationTests: XCTestCase {
                 offsetX: viewModel.splitLeadingOffsetX
             )
         }
-        let dismissLeftEdge = dismissState.offsetX - dismissState.width * 0.5
-        let dismissRightEdge = dismissState.offsetX + dismissState.width * 0.5
 
         XCTAssertLessThan(dismissState.width, initialState.width)
-        XCTAssertEqual(dismissRightEdge, initialRightEdge, accuracy: 0.001)
-        XCTAssertGreaterThan(dismissLeftEdge, initialLeftEdge)
+        XCTAssertEqual(dismissState.offsetX, 0, accuracy: 0.001)
     }
 
     @MainActor

@@ -98,6 +98,7 @@ final class NotchGeometryCoordinator: ObservableObject {
         let isDynamicIsland = topInset == 0
         let widthOffset = CGFloat(notchWidthSetting) + 2
         let heightOffset = CGFloat(notchHeightSetting)
+        // The floating island's resting pill is 5 pt taller than the notch it stands in for.
         let baseHeightAdjustment: CGFloat = isDynamicIsland ? 5 : 0
 
         let finalWidth: CGFloat

@@ -40,16 +40,65 @@ struct NowPlayingMinimalNotchView: NotchCompactView {
         )
     }
 
-    /// Spectrum in the right ear.
+    /// Spectrum in the right ear. On the island: the design's four bars (3 pt wide, 3 pt apart, 15 pt
+    /// tall) in one vivid artwork colour, the same as in the bubble.
+    @ViewBuilder
     var compactTrailing: some View {
-        spectrum(barHeight: 16, barWidth: 2.2)
-            .frame(width: 22, height: 16)
+        if isNotchlessScreen {
+            islandSpectrum
+        } else {
+            spectrum(barHeight: 16, barWidth: 2.2)
+                .frame(width: 22, height: 16)
+        }
     }
 
     /// The bubble keeps the live spectrum, not a logo (HIG minimal).
+    @ViewBuilder
     var minimal: some View {
-        spectrum(barHeight: 18, barWidth: 2.4)
-            .frame(width: 24, height: 18)
+        if isNotchlessScreen {
+            islandSpectrum
+        } else {
+            spectrum(barHeight: 18, barWidth: 2.4)
+                .frame(width: 24, height: 18)
+        }
+    }
+
+    private enum IslandBars {
+        static let count = 4
+        static let width: CGFloat = 3
+        static let spacing: CGFloat = 3
+        static let height: CGFloat = 15
+        /// Paused: still bars at the design's heights, so it still reads as music.
+        static let pausedHeights: [CGFloat] = [8, 14, 9, 15]
+        static var frameWidth: CGFloat { CGFloat(count) * width + CGFloat(count - 1) * spacing }
+    }
+
+    private var islandColor: NSColor { nowPlayingViewModel.artworkPalette.islandSpectrumColor }
+
+    @ViewBuilder
+    private var islandSpectrum: some View {
+        if resolvedSnapshot.isPlaying {
+            LightweightNowPlayingEqualizerView(
+                isPlaying: true,
+                colors: [islandColor],
+                barHeight: IslandBars.height,
+                barWidth: IslandBars.width,
+                spectrumProvider: nowPlayingViewModel.audioSpectrum,
+                useLiveAudio: settings.isNowPlayingLiveVisualizerEnabled,
+                barCount: IslandBars.count,
+                barSpacing: IslandBars.spacing
+            )
+            .frame(width: IslandBars.frameWidth, height: IslandBars.height)
+        } else {
+            HStack(spacing: IslandBars.spacing) {
+                ForEach(Array(IslandBars.pausedHeights.enumerated()), id: \.offset) { _, height in
+                    Capsule()
+                        .frame(width: IslandBars.width, height: height)
+                }
+            }
+            .foregroundStyle(Color(nsColor: islandColor))
+            .frame(width: IslandBars.frameWidth, height: IslandBars.height)
+        }
     }
 
     private func spectrum(barHeight: CGFloat, barWidth: CGFloat) -> some View {

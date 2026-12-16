@@ -31,7 +31,7 @@ if [[ -n ${NOTCH_SHOTS_AWAY:-} ]]; then
 else
   AWAY=($(( W - 170 )) $(( H - 130 )))
 fi
-CROP_W=${NOTCH_SHOTS_CROP_W:-800}; CROP_H=${NOTCH_SHOTS_CROP_H:-320}  # pixels, top centre
+CROP_W=${NOTCH_SHOTS_CROP_W:-1000}; CROP_H=${NOTCH_SHOTS_CROP_H:-520}  # pixels, top centre
 CROP_X=$(( (W * S - CROP_W) / 2 ))
 SETTLE=${NOTCH_SHOTS_SETTLE:-1.6}
 
@@ -67,7 +67,7 @@ items() { python3 -c 'import json,sys,time; n=time.time(); print(json.dumps([dic
 
 scenario() {
   case $1 in
-    agents) send agents activity app="$T3APP" title="DynamicNotch audit" detail="Opus 5.5 · 124k of 200k · session 63%" \
+    agents) send agents activity app="$T3APP" title="DynamicNotch audit" detail="Opus 5.5 · 2 subagents" compact="124k" \
               value="62%" progress=0.62 tint=yellow "satellites=running|running|done" \
               items="$(items '[{"title":"Audit expanded layouts","detail":"grep sizes","status":"running","ago":93},{"title":"Draft hook","status":"running","ago":43},{"title":"Read HIG","status":"done","ago":300,"ended":200}]')" ;;
     capture) send capture activity icon=camera.viewfinder title="Capture flows" tint=green progress=0.5 compact="3/6" value="50%" \
@@ -78,6 +78,14 @@ scenario() {
               button=Retry buttonOpen=/tmp open=/tmp tint=red duration=6 ;;
     finish) send finish alert app="$T3APP" title="Audit finished" detail="DynamicNotch · 6m 12s" value="6m 12s" compact=Done open=/tmp tint=green duration=6 ;;
     cache) send cache alert icon=externaldrive.fill title="Prompt cache expiring" detail="DynamicNotch session" value="2m" button=Pin buttonOpen=/tmp tint=orange duration=6 ;;
+    split)  # the context monitor leads, a second activity becomes the bubble beside it
+          post activity id=notch-shots-split-a priority=19 app="$T3APP" title="DynamicNotch audit" detail="Opus 5.5" \
+               compact="124k" value="62%" progress=0.62 tint=yellow
+          post activity id=notch-shots-split-b priority=1 icon=hammer.fill title="Build" detail="Compiling" value="42%" progress=0.42 tint=blue
+          sleep $SETTLE; shot split-compact
+          post activity id=notch-shots-split-b priority=20 icon=hammer.fill title="Build" detail="Compiling" value="42%" progress=0.42 tint=blue
+          sleep $SETTLE; shot split-swapped-compact
+          post end id=notch-shots-split-a; post end id=notch-shots-split-b; sleep 1 ;;
     hud)  # nudge the volume by 6 and put it back
           local v; v=$(osascript -e 'output volume of (get volume settings)')
           osascript -e "set volume output volume $(( v > 90 ? v - 6 : v + 6 ))"; sleep 0.5
@@ -87,7 +95,7 @@ scenario() {
   esac
 }
 
-ALL=(agents capture timemachine build failed finish cache hud)
+ALL=(agents capture timemachine build failed finish cache split hud)
 [[ $# -eq 0 ]] && { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 POINTER=($($BIN where))

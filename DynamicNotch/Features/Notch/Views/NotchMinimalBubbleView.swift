@@ -26,6 +26,7 @@ struct NotchMinimalBubbleView: View {
     @State private var lockedExpandContent: NotchContentProtocol?
     @State private var isExpanding = false
 
+    private static let minimalDesignSide: CGFloat = 31
     private let holdDuration: TimeInterval = 0.22
     private let scaleFactor: CGFloat = 1.2
     private let tapMovementTolerance: CGFloat = 8
@@ -141,6 +142,8 @@ struct NotchMinimalBubbleView: View {
         let width = baseSize + motion.extraWidth
         let height = baseSize
         let contentStretchX = width / max(1, baseSize)
+        let designSide = max(baseSize, Self.minimalDesignSide)
+        let contentFit = baseSize / designSide
         let cornerRadius = min(width, height) * 0.5
         let hitBounds = CGRect(origin: .zero, size: CGSize(width: width, height: height))
 
@@ -149,12 +152,14 @@ struct NotchMinimalBubbleView: View {
                 .fill(.black)
 
             DynamicIslandShape(cornerRadius: cornerRadius)
-                .stroke(strokeColor, lineWidth: 2)
+                .stroke(strokeColor, lineWidth: LiveActivityLayout.Island.strokeWidth)
 
+            // Minimal views are drawn for a 31 pt bubble; a smaller resting height scales them down.
             renderedContent.minimalView()
                 .environment(\.isNotchlessScreen, true)
                 .environment(\.notchCompactPresentationStyle, .minimal)
-                .scaleEffect(x: contentStretchX, y: 1, anchor: .center)
+                .frame(width: designSide, height: designSide)
+                .scaleEffect(x: contentFit * contentStretchX, y: contentFit, anchor: .center)
                 .frame(width: width, height: height)
                 .clipShape(DynamicIslandShape(cornerRadius: cornerRadius))
         }

@@ -29,14 +29,63 @@ enum LiveActivityLayout {
     static let tileCornerRadius: CGFloat = 16
     static let margin: CGFloat = 14
 
-    /// Horizontal inset of ears and body. The notch mask already trims 5 pt per side.
+    /// Horizontal inset of ears and body. The notch mask already trims 5 pt per side; the floating
+    /// island uses Apple's Mac Music island inset.
     static func horizontalPadding(isNotchless: Bool) -> CGFloat {
-        isNotchless ? 18 : 22
+        isNotchless ? Island.horizontalPadding : 22
     }
 
     static let bottomPadding: CGFloat = 16
     /// Gap between the ear row and the body.
     static let bodyTopSpacing: CGFloat = 6
+
+    static func bottomPadding(isNotchless: Bool) -> CGFloat {
+        isNotchless ? Island.bottomPadding : bottomPadding
+    }
+
+    /// The floating island on screens without a notch, measured from Apple's Music island on a Mac
+    /// with an island (Support 120684) and scaled to 380 pt. There is no camera, so there is no camera
+    /// band: the ears become a 22 pt header, and the island has no height cap (it grows to fit).
+    enum Island {
+        static let cornerRadius: CGFloat = 36
+        static let topPadding: CGFloat = 24
+        static let horizontalPadding: CGFloat = 24
+        static let bottomPadding: CGFloat = 26
+        /// Header row: leading glyph, trailing live value.
+        static let headerHeight: CGFloat = 22
+        /// Header to body.
+        static let bodySpacing: CGFloat = 12
+        /// Apple's Music arrangement: a 48 pt tile beside a two-line title.
+        static let tileSize: CGFloat = 48
+        static let tileCornerRadius: CGFloat = 12
+        static let tileTitleSpacing: CGFloat = 14
+        /// Tile row to the rest of the body.
+        static let tileBodySpacing: CGFloat = 18
+        /// Each compact side when the content doesn't size itself (HIG: 52–62 pt).
+        static let compactSideWidth: CGFloat = 52
+        /// Compact pill insets, both sides.
+        static let compactLeadingPadding: CGFloat = 9
+        static let compactTrailingPadding: CGFloat = 9
+        /// The pill's default width: the resting pill plus a compact side each way (176 pt at the
+        /// default size). Content that needs more room widens it.
+        static func defaultCompactWidth(baseWidth: CGFloat) -> CGFloat {
+            baseWidth + LiveActivityLayout.compactSideWidth * 2 - 12
+        }
+        /// Hairline around the pill and the expanded island.
+        static let strokeWidth: CGFloat = 1
+        /// Second activity bubble: its gap to the pill.
+        static let bubbleSpacing: CGFloat = 6
+
+        /// Expanded height for a header row over a body.
+        static func height(bodyHeight: CGFloat) -> CGFloat {
+            topPadding + headerHeight + bodySpacing + bodyHeight + bottomPadding
+        }
+
+        /// Expanded height for the tile row over a body (`bodyHeight` 0: the tile row alone).
+        static func tileHeight(bodyHeight: CGFloat) -> CGFloat {
+            topPadding + tileSize + (bodyHeight > 0 ? tileBodySpacing + bodyHeight : 0) + bottomPadding
+        }
+    }
 
     /// Ear glyphs (activity symbol, app mark, artwork).
     static let earGlyphSize: CGFloat = 18
@@ -60,9 +109,15 @@ enum LiveActivityLayout {
         return CGSize(width: width, height: height)
     }
 
-    /// Notchless (floating island) variant: same frame, the ear row is just the island's top band.
+    /// Notchless (floating island) variant: a 22 pt header instead of the camera band, Apple spacing,
+    /// no height cap.
     static func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat, bodyHeight: CGFloat) -> CGSize {
-        expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: bodyHeight)
+        CGSize(width: expandedWidth, height: Island.height(bodyHeight: bodyHeight))
+    }
+
+    /// Notchless island in Apple's Music arrangement: the tile row, then `bodyHeight` under it.
+    static func expandedDynamicIslandTileSize(bodyHeight: CGFloat) -> CGSize {
+        CGSize(width: expandedWidth, height: Island.tileHeight(bodyHeight: bodyHeight))
     }
 
     /// Compact size: the notch plus one 56 pt side on each side of the camera.
@@ -70,18 +125,20 @@ enum LiveActivityLayout {
         CGSize(width: baseWidth + compactSideWidth * 2, height: baseHeight)
     }
 
-    /// Notchless compact: the island has no camera gap, so the sides are narrower.
-    static func compactDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        CGSize(width: baseWidth + compactSideWidth * 2 - 12, height: baseHeight)
+    /// Notchless compact: a pill in the menu bar row with no camera gap. Two 52 pt sides (the HIG
+    /// minimum), or `contentWidth` when the content measures itself.
+    static func compactDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat, contentWidth: CGFloat? = nil) -> CGSize {
+        let width = max(Island.defaultCompactWidth(baseWidth: baseWidth), contentWidth ?? 0)
+        return CGSize(width: ceil(width), height: baseHeight)
     }
 
     static var expandedCornerRadius: (top: CGFloat, bottom: CGFloat) {
         (top: expandedTopCornerRadius, bottom: expandedBottomCornerRadius)
     }
 
-    /// The floating island keeps all corners round; 30 pt matches the attached bottom corners.
+    /// The floating island keeps all four corners round.
     static func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        expandedBottomCornerRadius + 6
+        Island.cornerRadius
     }
 }
 
@@ -100,6 +157,9 @@ enum LiveActivityFont {
     /// Small row text (agent rows, list items).
     static let row = Font.system(size: 14, weight: .semibold)
     static let rowDetail = Font.system(size: 13, weight: .medium).monospacedDigit()
+    /// Title and subtitle beside the 48 pt tile on the floating island (Apple's Music arrangement).
+    static let islandTitle = Font.system(size: 16, weight: .semibold)
+    static let islandSubtitle = Font.system(size: 16, weight: .medium)
     /// Filled capsule button label.
     static let button = Font.system(size: 13, weight: .semibold)
 }
@@ -149,7 +209,14 @@ struct LiveActivityExpandedLayout<LeadingEar: View, TrailingEar: View, Content: 
     }
 
     var body: some View {
-        let padding = LiveActivityLayout.horizontalPadding(isNotchless: isNotchless)
+        if isNotchless {
+            islandBody
+        } else {
+            notchBody
+        }
+    }
+
+    private var notchBody: some View {
         VStack(alignment: .leading, spacing: LiveActivityLayout.bodyTopSpacing) {
             LiveActivityEarRow(leading: leadingEar, trailing: trailingEar)
                 .frame(height: baseSize.height)
@@ -157,8 +224,66 @@ struct LiveActivityExpandedLayout<LeadingEar: View, TrailingEar: View, Content: 
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, padding)
+        .padding(.horizontal, LiveActivityLayout.horizontalPadding(isNotchless: false))
         .padding(.bottom, LiveActivityLayout.bottomPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// No camera band: the ears are a 22 pt header row, with Apple's island insets all round.
+    private var islandBody: some View {
+        let island = LiveActivityLayout.Island.self
+        return VStack(alignment: .leading, spacing: island.bodySpacing) {
+            LiveActivityEarRow(leading: leadingEar, trailing: trailingEar)
+                .frame(height: island.headerHeight)
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.top, island.topPadding)
+        .padding(.horizontal, island.horizontalPadding)
+        .padding(.bottom, island.bottomPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// Apple's Music arrangement for the floating island: a 48 pt tile beside a two-line title, the live
+/// value in the top-right corner, then the rest of the body. Used by activities that have artwork or
+/// an app icon (Now Playing, the context monitor).
+struct LiveActivityIslandTileLayout<Tile: View, Title: View, Trailing: View, Content: View>: View {
+    private let tile: Tile
+    private let title: Title
+    private let trailing: Trailing
+    private let content: Content
+
+    init(
+        @ViewBuilder tile: () -> Tile,
+        @ViewBuilder title: () -> Title,
+        @ViewBuilder trailing: () -> Trailing,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.tile = tile()
+        self.title = title()
+        self.trailing = trailing()
+        self.content = content()
+    }
+
+    var body: some View {
+        let island = LiveActivityLayout.Island.self
+        VStack(alignment: .leading, spacing: island.tileBodySpacing) {
+            HStack(alignment: .center, spacing: island.tileTitleSpacing) {
+                tile
+                    .frame(width: island.tileSize, height: island.tileSize)
+                title
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                trailing
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+            .frame(height: island.tileSize)
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.top, island.topPadding)
+        .padding(.horizontal, island.horizontalPadding)
+        .padding(.bottom, island.bottomPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
@@ -195,9 +320,9 @@ struct LiveActivityEarRow<Leading: View, Trailing: View>: View {
     }
 
     /// The width taken by the camera. The notch is centred, so on a 380 pt island each ear gets
-    /// (380 − notch) / 2 minus the row's own padding. The floating island has only a pinhole.
+    /// (380 − notch) / 2 minus the row's own padding. The floating island has no camera.
     private var cameraGap: CGFloat {
-        isNotchless ? baseSize.width * 0.5 : baseSize.width
+        isNotchless ? 0 : baseSize.width
     }
 }
 
@@ -217,20 +342,32 @@ struct LiveActivityCompactLayout<Leading: View, Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            leading
-                .frame(width: sideContentWidth, alignment: .leading)
-            Spacer(minLength: 0)
-            trailing
-                .frame(width: sideContentWidth, alignment: .trailing)
+        if isNotchless {
+            HStack(spacing: 0) {
+                leading
+                Spacer(minLength: 0)
+                trailing
+            }
+            .padding(.leading, LiveActivityLayout.Island.compactLeadingPadding)
+            .padding(.trailing, LiveActivityLayout.Island.compactTrailingPadding)
+            .font(LiveActivityFont.ear)
+            .lineLimit(1)
+        } else {
+            HStack(spacing: 0) {
+                leading
+                    .frame(width: sideContentWidth, alignment: .leading)
+                Spacer(minLength: 0)
+                trailing
+                    .frame(width: sideContentWidth, alignment: .trailing)
+            }
+            .padding(.horizontal, 14)
+            .font(LiveActivityFont.ear)
+            .lineLimit(1)
         }
-        .padding(.horizontal, isNotchless ? 9 : 14)
-        .font(LiveActivityFont.ear)
-        .lineLimit(1)
     }
 
     private var sideContentWidth: CGFloat {
-        LiveActivityLayout.compactSideWidth - (isNotchless ? 9 : 14)
+        LiveActivityLayout.compactSideWidth - 14
     }
 }
 
@@ -242,12 +379,19 @@ struct LiveActivityRing: View {
     let tint: Color
     var size: CGFloat = 18
     var lineWidth: CGFloat = 2.6
+    /// Track behind the arc; defaults to the tint at 25%.
+    var trackColor: Color? = nil
+    /// Keep the stroke inside `size` (the outer edge is `size`), instead of centred on it.
+    var strokesInside = false
 
     var body: some View {
+        let inset = strokesInside ? lineWidth / 2 : 0
         ZStack {
             Circle()
-                .stroke(tint.opacity(0.25), lineWidth: lineWidth)
+                .inset(by: inset)
+                .stroke(trackColor ?? tint.opacity(0.25), lineWidth: lineWidth)
             Circle()
+                .inset(by: inset)
                 .trim(from: 0, to: min(max(progress, 0), 1))
                 .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))

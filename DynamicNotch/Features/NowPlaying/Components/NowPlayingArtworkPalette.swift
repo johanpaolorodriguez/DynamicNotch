@@ -13,6 +13,16 @@ struct NowPlayingArtworkPalette: Equatable {
         luminance: 0.5
     )
 
+    /// One solid, vivid colour for the island's four-bar spectrum (pill and bubble): the artwork's hue
+    /// at full brightness, so it reads on black the way the design's pink bars do. Grey artwork gives white.
+    var islandSpectrumColor: NSColor {
+        guard let color = equalizerBaseColor.usingColorSpace(.sRGB) else { return .white }
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        color.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        guard saturation >= 0.08 else { return NSColor(white: 0.95, alpha: 1) }
+        return NSColor(hue: hue, saturation: min(max(saturation, 0.62), 0.85), brightness: 1, alpha: 1)
+    }
+
     var equalizerGradient: LinearGradient {
         LinearGradient(
             colors: [

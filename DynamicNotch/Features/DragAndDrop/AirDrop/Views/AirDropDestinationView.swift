@@ -16,12 +16,15 @@ struct DragAndDropDestinationView: NSViewRepresentable {
     let mode: DragAndDropActivityMode
     /// Matches the drop frame's horizontal padding so the hit rects line up with the tiles.
     var horizontalInset: CGFloat = LiveActivityLayout.horizontalPadding(isNotchless: false)
+    /// Matches the drop frame's bottom padding.
+    var bottomInset: CGFloat = LiveActivityLayout.bottomPadding
     let onDropPasteboard: (DragAndDropTarget, NSPasteboard) -> Bool
 
     func makeNSView(context: Context) -> DragAndDropView {
         let view = DragAndDropView()
         view.mode = mode
         view.horizontalInset = horizontalInset
+        view.bottomInset = bottomInset
         view.onTargetedChange = { isTargeted in
             DispatchQueue.main.async {
                 self.isTargeted = isTargeted
@@ -39,6 +42,7 @@ struct DragAndDropDestinationView: NSViewRepresentable {
     func updateNSView(_ nsView: DragAndDropView, context: Context) {
         nsView.mode = mode
         nsView.horizontalInset = horizontalInset
+        nsView.bottomInset = bottomInset
         nsView.onTargetedChange = { isTargeted in
             DispatchQueue.main.async {
                 self.isTargeted = isTargeted
@@ -57,6 +61,7 @@ struct DragAndDropDestinationView: NSViewRepresentable {
 final class DragAndDropView: NSView {
     var mode: DragAndDropActivityMode = .airDrop
     var horizontalInset: CGFloat = 22
+    var bottomInset: CGFloat = 16
     var onTargetedChange: (Bool) -> Void = { _ in }
     var onTargetedDropTargetChange: (DragAndDropTarget?) -> Void = { _ in }
     var onDropPasteboard: (DragAndDropTarget, NSPasteboard) -> Bool = { _, _ in false }
@@ -256,7 +261,7 @@ final class DragAndDropView: NSView {
 
         return NSRect(
             x: horizontalInset,
-            y: DragAndDropDropGeometry.bottomInset,
+            y: bottomInset,
             width: width,
             height: height
         )

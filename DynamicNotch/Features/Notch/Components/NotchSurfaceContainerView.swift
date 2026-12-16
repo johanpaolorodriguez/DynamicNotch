@@ -20,6 +20,7 @@ struct NotchSurfaceContainerView: View {
             isDynamicIsland: isDynamicIsland,
             dynamicIslandCornerRadius: notchViewModel.dynamicIslandCornerRadius,
             strokeColor: shouldShowStroke ? visibleStrokeColor : .clear,
+            strokeWidth: isDynamicIsland ? LiveActivityLayout.Island.strokeWidth : 2,
             height: notchViewModel.interactiveNotchSize.height,
             baseWidth: notchViewModel.notchModel.baseWidth,
             baseHeight: notchViewModel.notchModel.baseHeight
@@ -142,7 +143,7 @@ struct NotchSurfaceContainerView: View {
         )
         .environment(
             \.notchCompactPresentationStyle,
-            notchViewModel.isSplitMinimalLeadingActive ? .splitLeading : .compact
+            .compact
         )
         .environment(\.onScrubbingChanged) { [weak notchViewModel] isScrubbing in
             notchViewModel?.isScrubbingContent = isScrubbing

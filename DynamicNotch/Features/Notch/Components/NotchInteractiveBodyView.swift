@@ -48,7 +48,7 @@ struct NotchInteractiveBodyView: View {
                             minimalBubblePressScale = scale
                         }
                     )
-                    .offset(x: circleSize + 8)
+                    .offset(x: circleSize + LiveActivityLayout.Island.bubbleSpacing)
                     .transition(.scale.combined(with: .opacity).animation(notchViewModel.animations.showLiveActivtyMinimal))
                 }
             }
@@ -85,7 +85,7 @@ struct NotchInteractiveBodyView: View {
 
         let bubbleW = circleSize + minimalBubbleExtraWidth
         let bubbleH = circleSize
-        let bubbleCenterX = bleed + mainWidth + circleSize + 8 + minimalBubbleShiftX - (bubbleW * 0.5)
+        let bubbleCenterX = bleed + mainWidth + circleSize + LiveActivityLayout.Island.bubbleSpacing + minimalBubbleShiftX - (bubbleW * 0.5)
         let bubbleCenterY = bleed + mainHeight * 0.5
         let bubbleRect = CGRect(
             x: bubbleCenterX - bubbleW * 0.5,
@@ -96,7 +96,7 @@ struct NotchInteractiveBodyView: View {
         let bubbleCorner = min(bubbleW, bubbleH) * 0.5
 
         let gap = bubbleRect.minX - mainRect.maxX
-        let mergeRange: CGFloat = 8.0
+        let mergeRange = LiveActivityLayout.Island.bubbleSpacing
         let proximity = max(0, min(1, (mergeRange - gap) / mergeRange))
 
         if proximity > 0 {
@@ -121,7 +121,7 @@ struct NotchInteractiveBodyView: View {
                     )
                 }
             }
-            .frame(width: mainWidth + circleSize + 8 + bleed * 2, height: max(mainHeight, circleSize) + bleed * 2)
+            .frame(width: mainWidth + circleSize + LiveActivityLayout.Island.bubbleSpacing + bleed * 2, height: max(mainHeight, circleSize) + bleed * 2)
             .offset(x: -bleed, y: -bleed)
             .allowsHitTesting(false)
         }

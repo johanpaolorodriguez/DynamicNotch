@@ -33,10 +33,18 @@ struct NowPlayingExpandedNotchView: View {
         )
     }
 
-    /// Width of the title and artist lines: the island minus the shared horizontal padding.
+    /// Width of the title and artist lines: the island minus the shared horizontal padding. On the
+    /// floating island they sit beside the artwork tile, with the spectrum in the corner.
     private var bodyWidth: CGFloat {
-        LiveActivityLayout.expandedWidth - 2 * LiveActivityLayout.horizontalPadding(isNotchless: isNotchlessScreen)
+        let full = LiveActivityLayout.expandedWidth - 2 * LiveActivityLayout.horizontalPadding(isNotchless: isNotchlessScreen)
+        guard isNotchlessScreen else { return full }
+        let island = LiveActivityLayout.Island.self
+        return full - island.tileSize - 2 * island.tileTitleSpacing - Self.spectrumWidth
     }
+
+    static let spectrumWidth: CGFloat = 22
+    /// Floating island: scrubber to transport.
+    static let islandTransportSpacing: CGFloat = 14
 
     var body: some View {
         let snapshot = resolvedSnapshot
@@ -58,13 +66,30 @@ struct NowPlayingExpandedNotchView: View {
         }
     }
 
-    private func timelineContent(snapshot: NowPlayingSnapshot, at date: Date) -> some View {
+    private func timelineContent(snapshot: NowPlayingSnapshot, at date: Date) -> AnyView {
         let elapsedTime = nowPlayingViewModel.snapshot != nil ? nowPlayingViewModel.elapsedTime(at: date) : snapshot.elapsedTime
         let progress = progressValue(elapsedTime: elapsedTime, duration: snapshot.duration)
         let displayedProgress = min(max(scrubProgress ?? progress, 0), 1)
         let displayedElapsedTime = snapshot.duration > 0 ? TimeInterval(displayedProgress) * snapshot.duration : elapsedTime
 
-        return LiveActivityExpandedLayout {
+        if isNotchlessScreen {
+            return AnyView(LiveActivityIslandTileLayout {
+                artwork(snapshot: snapshot, size: LiveActivityLayout.Island.tileSize, cornerRadius: 10)
+            } title: {
+                trackInfo(snapshot: snapshot)
+            } trailing: {
+                spectrum(snapshot: snapshot, barHeight: 16, barWidth: 2.2)
+                    .frame(width: Self.spectrumWidth, height: 16)
+                    .padding(.top, 6)
+            } content: {
+                VStack(alignment: .leading, spacing: Self.islandTransportSpacing) {
+                    progressBar(snapshot: snapshot, progress: displayedProgress, elapsed: displayedElapsedTime)
+                    transport(snapshot: snapshot)
+                }
+            })
+        }
+
+        return AnyView(LiveActivityExpandedLayout {
             artworkEar(snapshot: snapshot)
         } trailingEar: {
             spectrum(snapshot: snapshot, barHeight: 16, barWidth: 2.2)
@@ -88,19 +113,40 @@ struct NowPlayingExpandedNotchView: View {
                 )
                 transport(snapshot: snapshot)
             }
-        }
+        })
+    }
+
+    private func progressBar(snapshot: NowPlayingSnapshot, progress: CGFloat, elapsed: TimeInterval) -> some View {
+        PlayerProgressBar(
+            progress: progress,
+            displayedElapsedTime: elapsed,
+            duration: snapshot.duration,
+            isInteractive: snapshot.duration > 0,
+            onScrubChanged: { newProgress in
+                scrubProgress = newProgress
+            },
+            onScrubEnded: { newProgress in
+                nowPlayingViewModel.seek(to: snapshot.duration * TimeInterval(newProgress))
+                scrubProgress = nil
+            },
+            style: .liveActivity
+        )
     }
 
     /// Artwork in the left ear. Tapping it opens the playback source, as the title does.
     private func artworkEar(snapshot: NowPlayingSnapshot) -> some View {
+        artwork(snapshot: snapshot, size: LiveActivityLayout.earArtworkSize, cornerRadius: 6)
+    }
+
+    private func artwork(snapshot: NowPlayingSnapshot, size: CGFloat, cornerRadius: CGFloat) -> some View {
         Button(action: {
             openPlaybackSource()
         }) {
             ArtworkView(
                 nowPlayingViewModel: nowPlayingViewModel,
-                width: LiveActivityLayout.earArtworkSize,
-                height: LiveActivityLayout.earArtworkSize,
-                cornerRadius: 6,
+                width: size,
+                height: size,
+                cornerRadius: cornerRadius,
                 usesFlipAnimation: true
             )
             .contentShape(Rectangle())
@@ -117,7 +163,7 @@ struct NowPlayingExpandedNotchView: View {
             VStack(alignment: .leading, spacing: 1) {
                 MarqueeText(
                     .constant(displayTitle(for: snapshot)),
-                    font: LiveActivityFont.title,
+                    font: isNotchlessScreen ? LiveActivityFont.islandTitle : LiveActivityFont.title,
                     nsFont: .headline,
                     textColor: LiveActivityColor.primary,
                     backgroundColor: .clear,
@@ -127,7 +173,7 @@ struct NowPlayingExpandedNotchView: View {
 
                 MarqueeText(
                     .constant(displayArtist(for: snapshot)),
-                    font: LiveActivityFont.subtitle,
+                    font: isNotchlessScreen ? LiveActivityFont.islandSubtitle : LiveActivityFont.subtitle,
                     nsFont: .headline,
                     textColor: LiveActivityColor.secondary,
                     backgroundColor: .clear,

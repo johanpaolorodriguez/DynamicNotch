@@ -9,6 +9,9 @@ struct LightweightNowPlayingEqualizerView: NSViewRepresentable {
     let cornerRadius: CGFloat?
     let spectrumProvider: (any AudioSpectrumProviding)?
     let useLiveAudio: Bool
+    /// Number of bars and the gap between them (default: 6 bars, 1.8 pt apart).
+    var barCount: Int = 6
+    var barSpacing: CGFloat = 1.8
 
     init(
         isPlaying: Bool,
@@ -17,8 +20,12 @@ struct LightweightNowPlayingEqualizerView: NSViewRepresentable {
         barWidth: CGFloat = 2,
         cornerRadius: CGFloat? = nil,
         spectrumProvider: (any AudioSpectrumProviding)? = nil,
-        useLiveAudio: Bool = false
+        useLiveAudio: Bool = false,
+        barCount: Int = 6,
+        barSpacing: CGFloat = 1.8
     ) {
+        self.barCount = barCount
+        self.barSpacing = barSpacing
         self.isPlaying = isPlaying
         self.colors = colors
         self.barHeight = barHeight
@@ -48,6 +55,7 @@ struct LightweightNowPlayingEqualizerView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> LightweightNowPlayingEqualizerNSView {
         let view = LightweightNowPlayingEqualizerNSView()
+        view.setBarLayout(count: barCount, spacing: barSpacing)
         view.setBarHeight(barHeight)
         view.setBarWidth(barWidth)
         view.setCornerRadius(cornerRadius)
@@ -58,6 +66,7 @@ struct LightweightNowPlayingEqualizerView: NSViewRepresentable {
     }
     
     func updateNSView(_ nsView: LightweightNowPlayingEqualizerNSView, context: Context) {
+        nsView.setBarLayout(count: barCount, spacing: barSpacing)
         nsView.setBarHeight(barHeight)
         nsView.setBarWidth(barWidth)
         nsView.setCornerRadius(cornerRadius)
@@ -88,6 +97,8 @@ final class LightweightNowPlayingEqualizerNSView: NSView {
     private var isAnimating = false
     private var isPlaying = false
     private var barColors: [NSColor] = [.white]
+    private var barCount = Metrics.barCount
+    private var barSpacing = Metrics.barSpacing
     private var barHeight = Metrics.defaultHeight
     private var barWidth = Metrics.defaultBarWidth
     private var customCornerRadius: CGFloat?
@@ -102,7 +113,7 @@ final class LightweightNowPlayingEqualizerNSView: NSView {
     private var didFallbackFromLiveSpectrum = false
     
     override var intrinsicContentSize: NSSize {
-        NSSize(width: CGFloat(Metrics.barCount) * barWidth + CGFloat(Metrics.barCount - 1) * Metrics.barSpacing, height: barHeight)
+        NSSize(width: CGFloat(barCount) * barWidth + CGFloat(barCount - 1) * barSpacing, height: barHeight)
     }
     
     override init(frame frameRect: NSRect) {
@@ -194,6 +205,25 @@ final class LightweightNowPlayingEqualizerNSView: NSView {
         CATransaction.commit()
     }
     
+    /// Rebuilds the bars when their number or spacing changes.
+    func setBarLayout(count: Int, spacing: CGFloat) {
+        let count = max(count, 1)
+        guard count != barCount || abs(spacing - barSpacing) > 0.001 else { return }
+        barCount = count
+        barSpacing = spacing
+        barLayers.forEach { $0.removeFromSuperlayer() }
+        barLayers.removeAll()
+        isAnimating = false
+        isLiveSpectrumActive = false
+        createBars()
+        invalidateIntrinsicContentSize()
+        if isPlaying {
+            syncAnimationState()
+        } else {
+            resetBars()
+        }
+    }
+
     func setBarHeight(_ height: CGFloat) {
         let resolvedHeight = max(height, barWidth)
         guard abs(barHeight - resolvedHeight) > 0.001 else { return }
@@ -324,7 +354,7 @@ private extension LightweightNowPlayingEqualizerNSView {
     func createBars() {
         guard barLayers.isEmpty else { return }
         
-        for _ in 0..<Metrics.barCount {
+        for _ in 0..<barCount {
             let barLayer = CALayer()
             barLayer.backgroundColor = NSColor.white.cgColor
             barLayer.masksToBounds = true
@@ -351,7 +381,7 @@ private extension LightweightNowPlayingEqualizerNSView {
         if isPlaying {
             let resolvedRadius = customCornerRadius ?? (barWidth / 2.0)
             for (index, barLayer) in barLayers.enumerated() {
-                let x = originX + CGFloat(index) * (barWidth + Metrics.barSpacing)
+                let x = originX + CGFloat(index) * (barWidth + barSpacing)
                 barLayer.bounds = CGRect(
                     x: 0,
                     y: 0,
@@ -368,7 +398,7 @@ private extension LightweightNowPlayingEqualizerNSView {
         } else {
             let dotSize = barWidth
             for (index, barLayer) in barLayers.enumerated() {
-                let x = originX + CGFloat(index) * (barWidth + Metrics.barSpacing)
+                let x = originX + CGFloat(index) * (barWidth + barSpacing)
                 barLayer.bounds = CGRect(
                     x: 0,
                     y: 0,
@@ -466,11 +496,16 @@ private extension LightweightNowPlayingEqualizerNSView {
         CATransaction.setDisableActions(true)
 
         for (index, barLayer) in barLayers.enumerated() {
+            // Fewer bars than bands: each bar takes the loudest band in its share of the spectrum.
             let level: CGFloat
-            if index < levels.count {
+            if levels.isEmpty {
+                level = 0
+            } else if levels.count == barLayers.count {
                 level = min(max(levels[index], 0), 1)
             } else {
-                level = 0
+                let lower = index * levels.count / barLayers.count
+                let upper = max(lower + 1, (index + 1) * levels.count / barLayers.count)
+                level = min(max(levels[lower..<min(upper, levels.count)].max() ?? 0, 0), 1)
             }
             let scale = minScale + scaleRange * level
             barLayer.transform = CATransform3DMakeScale(1, scale, 1)

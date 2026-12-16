@@ -15,6 +15,7 @@ struct NotchDragAndDropDestinationOverlay: View {
             ),
             mode: settingsViewModel.mediaAndFiles.dragAndDropActivityMode,
             horizontalInset: DragAndDropDropGeometry.horizontalInset(isNotchless: isNotchlessScreen),
+            bottomInset: DragAndDropDropGeometry.bottomInset(isNotchless: isNotchlessScreen),
             onDropPasteboard: { target, pasteboard in
                 switch target {
                 case .airDrop:

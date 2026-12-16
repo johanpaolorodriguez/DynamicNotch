@@ -5,7 +5,9 @@ import SwiftUI
 enum DragAndDropDropGeometry {
     static let tileHeight: CGFloat = 72
     static let tileSpacing: CGFloat = 8
-    static let bottomInset: CGFloat = LiveActivityLayout.bottomPadding
+    static func bottomInset(isNotchless: Bool) -> CGFloat {
+        LiveActivityLayout.bottomPadding(isNotchless: isNotchless)
+    }
 
     static func horizontalInset(isNotchless: Bool) -> CGFloat {
         LiveActivityLayout.horizontalPadding(isNotchless: isNotchless)

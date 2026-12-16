@@ -62,8 +62,11 @@ struct NowPlayingNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
 
+    /// Floating island, Apple's Music arrangement: artwork tile row, then scrubber and transport.
+    private static let islandBodyHeight: CGFloat = 16 + NowPlayingExpandedNotchView.islandTransportSpacing + 34
+
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
+        LiveActivityLayout.expandedDynamicIslandTileSize(bodyHeight: Self.islandBodyHeight)
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
