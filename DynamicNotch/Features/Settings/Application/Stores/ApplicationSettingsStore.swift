@@ -111,7 +111,7 @@ final class ApplicationSettingsStore: SettingsStoreBase, NotchSettingsProviding 
     var isIslandAtTopEdgeEnabled: Bool
 
     /// Leave the notch out of screenshots and screen recordings (window sharingType .none).
-    @StoredDefault(key: GeneralSettingsStorage.Keys.hideFromScreenCaptureEnabled, defaultValue: true)
+    @StoredDefault(key: GeneralSettingsStorage.Keys.hideFromScreenCaptureEnabled, defaultValue: false)
     var isHiddenFromScreenCaptureEnabled: Bool
 
     @StoredDefault(key: GeneralSettingsStorage.Keys.notchExpandInteraction, defaultValue: .hover)

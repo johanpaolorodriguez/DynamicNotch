@@ -148,7 +148,7 @@ enum GeneralSettingsStorage {
         Keys.notchlessWindowMarginEnabled: true,
         Keys.notchlessNotchShapeEnabled: false,
         Keys.notchlessIslandAtTopEnabled: false,
-        Keys.hideFromScreenCaptureEnabled: true,
+        Keys.hideFromScreenCaptureEnabled: false,
         Keys.notchlessWindowMarginOffset: 17,
         Keys.notchTapToExpandEnabled: true,
         Keys.notchExpandInteraction: NotchExpandInteraction.pressAndHold.rawValue,
