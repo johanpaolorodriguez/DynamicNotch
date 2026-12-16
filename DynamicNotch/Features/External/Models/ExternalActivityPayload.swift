@@ -36,7 +36,7 @@ struct ExternalActivityPayload: Equatable {
     var progress: Double?
     /// Live activity priority, clamped to the app's configurable range.
     var priority: Int = NotchContentPriority.default + 1
-    /// Alert duration in seconds.
+    /// Alert duration in seconds. `inf` keeps an alert until it is clicked or swiped away.
     var duration: TimeInterval = 3
     /// Opened on click: a URL (https://, t3code://, ...), a file or folder path, or an app
     /// (bundle id or name), which is brought forward.
@@ -44,15 +44,26 @@ struct ExternalActivityPayload: Equatable {
     /// Shell command run on click (zsh -lc). Only taken from distributed notifications, never from
     /// dynamicnotch:// URLs, which any web page can link to.
     var run: String = ""
+    /// Text for the compact trailing side in place of `value` (sent as `compact`), e.g. "Done" or "3/6",
+    /// while `value` stays in the expanded ear. Empty: the compact side shows `value`, or a progress ring
+    /// when `progress` is set.
+    var compactValue: String = ""
+    /// Label of the one filled capsule in the expanded body, e.g. Retry or Pin. Shown only with
+    /// `buttonOpen` or `buttonRun` set; the capsule runs its action and leaves the click to `open`.
+    var button: String = ""
+    /// What the capsule opens (sent as `buttonOpen`), same forms as `open`.
+    var buttonOpen: String = ""
+    /// Shell command the capsule runs (sent as `buttonRun`). Like `run`, only from distributed notifications.
+    var buttonRun: String = ""
     /// Subagents (or any sub-tasks) of the activity, one segment each, in start order. While set, the
-    /// compact trailing side shows the running count and, in place of `value`, the progress ring when
-    /// `progress` is set (red once one failed), else a ring split into these segments. Sent as
-    /// `running|running|done|failed`.
+    /// right ear shows one dot per sub-task (the newest four) and the running count, and `value` moves
+    /// into the body. Sent as `running|running|done|failed`.
     var satellites: [Satellite] = []
-    /// Rows listed under the header when expanded. Sent as a JSON array of
-    /// `{"title", "detail", "status", "since", "until" (epoch seconds), "kind"}`.
+    /// Rows listed in the body when expanded. Sent as a JSON array of
+    /// `{"title", "detail", "status", "since", "until" (epoch seconds), "kind"}`. Running rows show
+    /// their elapsed time; finished rows fold into one row unless `satellites` is set (the dots count them).
     var items: [Item] = []
-    /// Label above `items` when expanded (default SUBAGENTS), e.g. FLOWS.
+    /// Label above `items` in the old list layout. Still parsed; the body no longer draws it.
     var header: String = ""
 
     nonisolated enum Satellite: String, Equatable {
@@ -92,6 +103,9 @@ struct ExternalActivityPayload: Equatable {
 
     var hasClickAction: Bool { !open.isEmpty || !run.isEmpty }
 
+    /// The capsule shows only when it has a label and something to do.
+    var hasButton: Bool { !button.isEmpty && (!buttonOpen.isEmpty || !buttonRun.isEmpty) }
+
     var contentID: String { Self.idPrefix + id }
 
     /// Reads `action` (default `activity`), `id` (required) and the optional fields from string pairs.
@@ -111,6 +125,10 @@ struct ExternalActivityPayload: Equatable {
         if let duration = fields["duration"].flatMap(Double.init), duration > 0 { self.duration = duration }
         open = fields["open"]?.trimmingCharacters(in: .whitespaces) ?? ""
         if allowsRun { run = fields["run"] ?? "" }
+        compactValue = fields["compact"] ?? ""
+        button = fields["button"]?.trimmingCharacters(in: .whitespaces) ?? ""
+        buttonOpen = fields["buttonOpen"]?.trimmingCharacters(in: .whitespaces) ?? ""
+        if allowsRun { buttonRun = fields["buttonRun"] ?? "" }
         satellites = (fields["satellites"] ?? "")
             .split(separator: "|")
             .compactMap { Satellite(name: String($0)) }
