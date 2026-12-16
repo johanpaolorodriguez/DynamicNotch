@@ -9,49 +9,57 @@ struct BluetoothConnectedNotchContent: NotchContentProtocol, DynamicIslandCustom
     let bluetoothViewModel: BluetoothViewModel
     let settings: ConnectivitySettingsStore
     let applicationSettings: ApplicationSettingsStore
-    
+
     var priority: Int { NotchContentRegistry.Bluetooth.bluetooth.priority }
-    
+
+    /// Body under the ear row in the detailed style: a ring per part.
+    private static let detailedBodyHeight: CGFloat = 50
+
     var strokeColor: Color {
         guard settings.bluetoothAppearanceStyle.supportsBatteryPresentation,
               settings.isBluetoothBatteryStrokeEnabled,
-              let batteryLevel = bluetoothViewModel.batteryLevel else {
-            return .white.opacity(0.2)
+              let level = bluetoothViewModel.lowestBatteryLevel else {
+            return LiveActivityLayout.keyline(LiveActivityColor.primary)
         }
-        return batteryStrokeColor(for: batteryLevel).opacity(0.3)
+        return LiveActivityLayout.keyline(BluetoothBatteryTint.color(for: level))
     }
-    
+
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        return (
-            top: settings.bluetoothAppearanceStyle == .compact ? baseRadius - 4 : 20,
-            bottom: settings.bluetoothAppearanceStyle == .compact ? baseRadius : 38
-        )
+        switch settings.bluetoothAppearanceStyle {
+        case .compact:
+            return (top: baseRadius - 4, bottom: baseRadius)
+        case .detailed:
+            return LiveActivityLayout.expandedCornerRadius
+        }
     }
-    
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width: CGFloat
-
         switch settings.bluetoothAppearanceStyle {
         case .compact:
-            width = settings.bluetoothBatteryIndicatorStyle == .circle ? 65 : 95
+            return LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
         case .detailed:
-            width = 145
+            return LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.detailedBodyHeight)
         }
-        return .init(width: baseWidth + CGFloat(width), height: settings.bluetoothAppearanceStyle == .compact ? baseHeight : 95)
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width: CGFloat
-
         switch settings.bluetoothAppearanceStyle {
         case .compact:
-            width = settings.bluetoothBatteryIndicatorStyle == .circle ? 65 : 95
+            return LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
         case .detailed:
-            width = 210
+            return LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.detailedBodyHeight)
         }
-        return .init(width: baseWidth + CGFloat(width), height: settings.bluetoothAppearanceStyle == .compact ? baseHeight : 80)
     }
-    
+
+    func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
+        switch settings.bluetoothAppearanceStyle {
+        case .compact:
+            return baseHeight * 0.5
+        case .detailed:
+            return LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
+        }
+    }
+
     @MainActor
     func compactView() -> AnyView {
         AnyView(
@@ -61,11 +69,5 @@ struct BluetoothConnectedNotchContent: NotchContentProtocol, DynamicIslandCustom
                 applicationSettings: applicationSettings
             )
         )
-    }
-
-    private func batteryStrokeColor(for level: Int) -> Color {
-        if level < 20 { return .red }
-        if level < 50 { return .yellow }
-        return .green
     }
 }

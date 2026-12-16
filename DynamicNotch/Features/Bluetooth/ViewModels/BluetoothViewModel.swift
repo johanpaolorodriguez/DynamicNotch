@@ -14,7 +14,13 @@ final class BluetoothViewModel: ObservableObject {
     @Published var isConnected: Bool = false
     @Published var deviceName: String = "Unknown device"
     @Published var batteryLevel: Int? = nil
-    
+    @Published var batteryParts: BluetoothBatteryParts? = nil
+
+    /// The level shown in the right ear: the lowest reported part, else the aggregate.
+    var lowestBatteryLevel: Int? {
+        batteryParts?.lowest ?? batteryLevel
+    }
+
     private var cancellables = Set<AnyCancellable>()
     private let bluetoothService: any BluetoothServiceProtocol
     private var connectedAddresses: Set<String> = []
@@ -38,6 +44,7 @@ final class BluetoothViewModel: ObservableObject {
                 self.isConnected = true
                 self.deviceName = device.name
                 self.batteryLevel = device.batteryLevel
+                self.batteryParts = device.batteryParts
                 self.deviceType = device.deviceType
                 self.event = .connected
             }
@@ -62,10 +69,12 @@ final class BluetoothViewModel: ObservableObject {
                         ?? self.bluetoothService.lastConnectedDevice
                     self.deviceName = device?.name ?? "Unknown device"
                     self.batteryLevel = device?.batteryLevel
+                    self.batteryParts = device?.batteryParts
                     self.deviceType = device?.deviceType ?? .generic
                 } else {
                     self.deviceName = "Unknown device"
                     self.batteryLevel = nil
+                    self.batteryParts = nil
                     self.deviceType = .generic
                 }
                 
@@ -85,6 +94,7 @@ final class BluetoothViewModel: ObservableObject {
                 
                 self.deviceName = device.name
                 self.batteryLevel = device.batteryLevel
+                self.batteryParts = device.batteryParts
                 self.deviceType = device.deviceType
             }
             .store(in: &cancellables)
