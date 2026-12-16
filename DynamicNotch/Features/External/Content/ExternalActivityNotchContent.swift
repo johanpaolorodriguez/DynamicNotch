@@ -18,6 +18,7 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
     var isExpandable: Bool { !payload.detail.isEmpty || payload.progress != nil || !payload.items.isEmpty }
     /// With a click action, a click runs it rather than expanding.
     var expandsOnTap: Bool { isExpandable && !payload.hasClickAction }
+    var supportsMinimalPresentation: Bool { true }
 
     var windowLink: (@MainActor () -> Void)? {
         guard payload.hasClickAction else { return nil }

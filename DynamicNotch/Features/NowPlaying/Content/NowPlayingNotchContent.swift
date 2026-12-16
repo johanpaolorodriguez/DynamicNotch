@@ -37,6 +37,7 @@ struct NowPlayingNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
     
     var isExpandable: Bool { true }
+    var supportsMinimalPresentation: Bool { true }
 
     var windowLink: (@MainActor () -> Void)? {
         guard nowPlayingViewModel.canOpenPlaybackSource else { return nil }
