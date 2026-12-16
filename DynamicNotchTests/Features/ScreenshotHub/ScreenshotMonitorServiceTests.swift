@@ -17,7 +17,7 @@ final class ScreenshotMonitorServiceTests: XCTestCase {
         stagingDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ScreenshotMonitorServiceTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: stagingDirectory, withIntermediateDirectories: true)
-        service = ScreenshotMonitorService(stagingDirectoryURL: stagingDirectory)
+        service = ScreenshotMonitorService(stagingDirectoryURL: stagingDirectory, userTargetDirectoryURL: stagingDirectory)
     }
 
     override func tearDown() {

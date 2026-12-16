@@ -191,7 +191,7 @@ final class NowPlayingViewModelIntegrationTests: XCTestCase {
 
     func testSourceFilterRetainsLastValidSnapshotWhenUnallowedSourceEmitsSnapshot() {
         let service = FakeNowPlayingService()
-        let viewModel = NowPlayingViewModel(service: service, sourceFilter: .appleMusic)
+        let viewModel = NowPlayingViewModel(service: service, sourceFilter: .specific(bundleIdentifier: "com.apple.Music"))
         TestLifetime.retain(viewModel)
         viewModel.startMonitoring()
 

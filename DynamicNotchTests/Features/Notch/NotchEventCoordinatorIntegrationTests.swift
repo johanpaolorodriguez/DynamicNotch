@@ -98,7 +98,7 @@ final class NotchEventCoordinatorIntegrationTests: XCTestCase {
         }
 
         await MainActor.run {
-            context.settingsViewModel.connectivity.isFocusOnAutoHideEnabled = true
+            context.settingsViewModel.connectivity.isFocusOnTemporaryActivityEnabled = false
         }
 
         await assertEventually {

@@ -17,7 +17,9 @@ final class ScreenshotViewModelTests: XCTestCase {
         tempDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ScreenshotViewModelTests-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDirectory, withIntermediateDirectories: true)
-        viewModel = ScreenshotViewModel()
+        viewModel = ScreenshotViewModel(
+            monitorService: ScreenshotMonitorService(stagingDirectoryURL: tempDirectory, userTargetDirectoryURL: tempDirectory)
+        )
     }
 
     override func tearDown() {

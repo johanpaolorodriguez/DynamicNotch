@@ -15,11 +15,17 @@ final class ScreenshotMonitorService {
     private(set) var decodingPaths = Set<String>()
     private var failedDecodePaths = Set<String>()
     private let stagingDirectoryOverride: URL?
+    /// Tests pass a temp folder so nothing reads or writes the user's Desktop (which prompts for access).
+    private let userTargetDirectoryOverride: URL?
     private var isMonitoring = false
     private let fileManager = FileManager.default
     
-    init(stagingDirectoryURL: URL? = nil) {
+    init(stagingDirectoryURL: URL? = nil, userTargetDirectoryURL: URL? = nil) {
         self.stagingDirectoryOverride = stagingDirectoryURL
+        self.userTargetDirectoryOverride = userTargetDirectoryURL
+        if let userTargetDirectoryURL {
+            self.userTargetDirectoryURL = userTargetDirectoryURL
+        }
     }
     
     deinit {
@@ -68,6 +74,9 @@ final class ScreenshotMonitorService {
     }
     
     private func computeUserTargetDirectoryURL() -> URL {
+        if let userTargetDirectoryOverride {
+            return userTargetDirectoryOverride
+        }
         if let customPath = UserDefaults.standard.string(forKey: "settings.screenshot.savePath"), !customPath.isEmpty {
             let expanded = (customPath as NSString).expandingTildeInPath
             return URL(fileURLWithPath: expanded)
@@ -84,6 +93,9 @@ final class ScreenshotMonitorService {
     }
     
     private func computeScreenRecordingTargetDirectoryURL() -> URL {
+        if let userTargetDirectoryOverride {
+            return userTargetDirectoryOverride
+        }
         if let customPath = UserDefaults.standard.string(forKey: "settings.screenRecording.savePath"), !customPath.isEmpty {
             let expanded = (customPath as NSString).expandingTildeInPath
             return URL(fileURLWithPath: expanded)
