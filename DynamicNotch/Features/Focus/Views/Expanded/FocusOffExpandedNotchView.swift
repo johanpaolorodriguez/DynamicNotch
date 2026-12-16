@@ -12,8 +12,6 @@ struct FocusOffExpandedNotchView: View {
     let focusModeType: FocusModeType
     
     @ObservedObject private var manager: DoNotDisturbManager
-    @Environment(\.notchScale) private var scale
-    @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @Environment(\.locale) private var locale
 
     init(
@@ -25,45 +23,19 @@ struct FocusOffExpandedNotchView: View {
     }
 
     var body: some View {
-        VStack {
-            HStack(spacing: 15) {
-                icon
-                description
-            }
-        }
-        .padding(.top, isNotchlessScreen ? 0 : 24)
-        .padding(.horizontal, isNotchlessScreen ? 15 : 38)
-    }
-    
-    private var icon: some View {
-        ZStack {
-            Circle()
-                .fill(activeFocusModeType.tint.opacity(0.25))
-                .frame(width: 45, height: 45)
-            
-            Image(systemName: focusModeType.icon)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(.white)
-        }
-    }
-    
-    private var description: some View {
-        HStack(spacing: 15) {
-            Text(titleText)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
-            
-            Spacer()
-            
+        LiveActivityExpandedLayout {
+            LiveActivityGlyph(systemName: focusModeType.icon, tint: LiveActivityColor.secondary)
+        } trailingEar: {
             Text(locale.dn("notch.focus.off", fallback: "Off"))
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(.white.opacity(0.3))
-                .lineLimit(1)
-                .padding(.trailing, 5)
+                .foregroundStyle(LiveActivityColor.secondary)
+        } content: {
+            LiveActivityTitleStack(
+                title: titleText,
+                subtitle: locale.dn("notch.focus.off.subtitle", fallback: "Notifications on")
+            )
         }
     }
-    
+
     private var activeFocusModeType: FocusModeType {
         if manager.isDoNotDisturbActive {
             return FocusModeType.resolve(
