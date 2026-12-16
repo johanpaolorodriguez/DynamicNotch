@@ -12,9 +12,13 @@
 //  or a distributed notification named `com.dynamicnotch.external` whose userInfo holds the same keys
 //  plus `action` (activity | alert | end). Keys: id (required), title, value, detail, icon (SF Symbol),
 //  app (bundle id, name or path; its icon replaces `icon`), tint (color name or hex), progress (0...1),
-//  priority (activities), duration (alerts, seconds), open (URL, path or app, opened on click) and
-//  run (shell command run on click; distributed notification only). With open or run set, a click
-//  runs the action instead of expanding, and dismisses an alert.
+//  priority (activities), duration (alerts, seconds; `inf` keeps the alert until clicked or swiped away),
+//  open (URL, path or app, opened on click), run (shell command run on click; distributed notification
+//  only), satellites (running|done|failed, one dot each), items (JSON array of rows), compact (compact-side
+//  text when it differs from value, e.g. "Done" or "3/6"), button (label of the one filled capsule in the
+//  body, e.g. Retry or Pin), buttonOpen (what it opens) and buttonRun (what it runs; distributed
+//  notification only). With open or run set, a click runs the action instead of expanding, and dismisses
+//  an alert. The old `header` key is still parsed but no longer drawn.
 //
 
 internal import AppKit
@@ -79,18 +83,24 @@ final class ExternalActivityService {
     }
 
     /// Runs the click action of `payload`: `run` first, then `open`.
+    @MainActor
     static func performClickAction(of payload: ExternalActivityPayload) {
-        if !payload.run.isEmpty {
+        perform(run: payload.run, open: payload.open)
+    }
+
+    /// Runs `run` (zsh -lc), then opens `target`: a URL, a file or folder path, or an app.
+    @MainActor
+    static func perform(run: String, open target: String) {
+        if !run.isEmpty {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-            process.arguments = ["-lc", payload.run]
+            process.arguments = ["-lc", run]
             process.standardInput = FileHandle.nullDevice
             process.standardOutput = FileHandle.nullDevice
             process.standardError = FileHandle.nullDevice
             try? process.run()
         }
-        guard !payload.open.isEmpty else { return }
-        let target = payload.open
+        guard !target.isEmpty else { return }
         let workspace = NSWorkspace.shared
         if target.contains("://"), let url = URL(string: target) {
             workspace.open(url)

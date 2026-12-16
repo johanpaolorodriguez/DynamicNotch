@@ -6,15 +6,15 @@
 internal import AppKit
 import SwiftUI
 
-/// A live activity sent in from outside: icon and title left of the notch, value and progress ring
-/// right of it; expands on tap to the title, detail and a progress bar. With `satellites` set, the
-/// right side shows the running count and a segment ring instead, and `items` list under the header.
+/// A live activity sent in from outside, on the shared live activity frame. Compact: the mark left of the
+/// camera, the live value (or sub-task dots, or a progress ring) right of it. Expanded: the ear row, then
+/// title, subtitle, and rows or a progress bar; the height follows the body, up to 160 pt.
 struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     let payload: ExternalActivityPayload
 
     var id: String { payload.contentID }
     var priority: Int { payload.priority }
-    var strokeColor: Color { payload.tint.opacity(0.3) }
+    var strokeColor: Color { LiveActivityLayout.keyline(payload.tint) }
     var isExpandable: Bool { !payload.detail.isEmpty || payload.progress != nil || !payload.items.isEmpty }
     /// With a click action, a click runs it rather than expanding.
     var expandsOnTap: Bool { isExpandable && !payload.hasClickAction }
@@ -26,42 +26,35 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
     }
 
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 160, height: baseHeight)
+        LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
 
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 150, height: baseHeight)
+        LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
 
-    /// Extra height when `detail` spans two lines (explicit newline or natural wrap).
-    private func extraDetailHeight(availableWidth: CGFloat) -> CGFloat {
-        guard !payload.detail.isEmpty else { return 0 }
-        if payload.detail.contains("\n") { return 14 }
-        let font = NSFont.systemFont(ofSize: 11, weight: .medium)
-        let lineWidth = (payload.detail as NSString).size(withAttributes: [.font: font]).width
-        return lineWidth > availableWidth ? 14 : 0
-    }
-
-    /// Same shape as the plain card; rows only add height in the middle.
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width = baseWidth + 170
-        let detailExtra = extraDetailHeight(availableWidth: width - 90)
-        return .init(width: width, height: baseHeight + 70 + detailExtra + ExternalItemList.height(for: payload.items))
+        LiveActivityLayout.expandedSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: ExternalActivityBody(payload: payload, baseHeight: baseHeight).height
+        )
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width = baseWidth + 250
-        let detailExtra = extraDetailHeight(availableWidth: width - 40)
-        return .init(width: width, height: baseHeight + 54 + detailExtra + ExternalItemList.height(for: payload.items))
+        LiveActivityLayout.expandedDynamicIslandSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: ExternalActivityBody(payload: payload, baseHeight: baseHeight).height
+        )
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        (top: 20, bottom: 38)
+        LiveActivityLayout.expandedCornerRadius
     }
 
-    /// Keep the default card's corner radius as rows add height, instead of scaling corners into an oval.
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        min(baseHeight * 0.3, 30)
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
 
     @MainActor
@@ -75,14 +68,13 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
     }
 }
 
-/// A temporary alert sent in from outside. One row (title left, value right) without a detail;
-/// with one, the two-line layout of the battery alerts.
+/// A temporary alert sent in from outside. It shows the same card as an expanded activity (the frame
+/// is the HIG expanded one) for its duration, then leaves. Alerts never become bubbles.
 struct ExternalAlertNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     let payload: ExternalActivityPayload
 
     var id: String { payload.contentID + ".alert" }
-    var strokeColor: Color { payload.tint.opacity(0.3) }
-    private var isDetailed: Bool { !payload.detail.isEmpty }
+    var strokeColor: Color { LiveActivityLayout.keyline(payload.tint) }
 
     var windowLink: (@MainActor () -> Void)? {
         guard payload.hasClickAction else { return nil }
@@ -90,27 +82,31 @@ struct ExternalAlertNotchContent: NotchContentProtocol, DynamicIslandCustomizabl
     }
 
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        isDetailed
-            ? .init(width: baseWidth + 130, height: baseHeight + 75)
-            : .init(width: baseWidth + 180, height: baseHeight)
+        LiveActivityLayout.expandedSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: ExternalActivityBody(payload: payload, baseHeight: baseHeight).height
+        )
     }
 
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        isDetailed
-            ? .init(width: baseWidth + 210, height: baseHeight + 65)
-            : .init(width: baseWidth + 170, height: baseHeight)
+        LiveActivityLayout.expandedDynamicIslandSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: ExternalActivityBody(payload: payload, baseHeight: baseHeight).height
+        )
     }
 
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        isDetailed ? (top: 22, bottom: 40) : (top: baseRadius - 4, bottom: baseRadius)
+        LiveActivityLayout.expandedCornerRadius
     }
 
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        isDetailed ? baseHeight * 0.4 : baseHeight * 0.5
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
 
     @MainActor
     func compactView() -> AnyView {
-        AnyView(ExternalAlertView(payload: payload))
+        AnyView(ExternalActivityExpandedView(payload: payload, isAlert: true))
     }
 }
