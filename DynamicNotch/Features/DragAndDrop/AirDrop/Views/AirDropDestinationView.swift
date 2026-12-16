@@ -14,11 +14,14 @@ struct DragAndDropDestinationView: NSViewRepresentable {
     @Binding var targetedDropTarget: DragAndDropTarget?
     
     let mode: DragAndDropActivityMode
+    /// Matches the drop frame's horizontal padding so the hit rects line up with the tiles.
+    var horizontalInset: CGFloat = LiveActivityLayout.horizontalPadding(isNotchless: false)
     let onDropPasteboard: (DragAndDropTarget, NSPasteboard) -> Bool
 
     func makeNSView(context: Context) -> DragAndDropView {
         let view = DragAndDropView()
         view.mode = mode
+        view.horizontalInset = horizontalInset
         view.onTargetedChange = { isTargeted in
             DispatchQueue.main.async {
                 self.isTargeted = isTargeted
@@ -35,6 +38,7 @@ struct DragAndDropDestinationView: NSViewRepresentable {
 
     func updateNSView(_ nsView: DragAndDropView, context: Context) {
         nsView.mode = mode
+        nsView.horizontalInset = horizontalInset
         nsView.onTargetedChange = { isTargeted in
             DispatchQueue.main.async {
                 self.isTargeted = isTargeted
@@ -52,6 +56,7 @@ struct DragAndDropDestinationView: NSViewRepresentable {
 
 final class DragAndDropView: NSView {
     var mode: DragAndDropActivityMode = .airDrop
+    var horizontalInset: CGFloat = 22
     var onTargetedChange: (Bool) -> Void = { _ in }
     var onTargetedDropTargetChange: (DragAndDropTarget?) -> Void = { _ in }
     var onDropPasteboard: (DragAndDropTarget, NSPasteboard) -> Bool = { _, _ in false }
@@ -231,7 +236,7 @@ final class DragAndDropView: NSView {
             return outerDropZoneRect
         }
 
-        let spacing: CGFloat = 12
+        let spacing = DragAndDropDropGeometry.tileSpacing
         let spacingWidth = spacing * CGFloat(targets.count - 1)
         let itemWidth = max((outerDropZoneRect.width - spacingWidth) / CGFloat(targets.count), 0)
         let xOffset = CGFloat(index) * (itemWidth + spacing)
@@ -244,13 +249,14 @@ final class DragAndDropView: NSView {
         )
     }
 
+    /// The tile band: bottom-anchored at the frame's bottom padding, `tileHeight` tall, inset like the SwiftUI body.
     private var outerDropZoneRect: NSRect {
-        let width = max(bounds.width - (36 * 2), 0)
-        let height = min(90, bounds.height)
+        let width = max(bounds.width - (horizontalInset * 2), 0)
+        let height = min(DragAndDropDropGeometry.tileHeight, bounds.height)
 
         return NSRect(
-            x: 36,
-            y: 12,
+            x: horizontalInset,
+            y: DragAndDropDropGeometry.bottomInset,
             width: width,
             height: height
         )

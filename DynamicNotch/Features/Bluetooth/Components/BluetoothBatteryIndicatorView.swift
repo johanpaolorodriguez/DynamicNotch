@@ -18,9 +18,7 @@ struct BluetoothBatteryIndicatorView: View {
     }
     
     private func tint(for level: Int) -> Color {
-        if level < 20 { return .red }
-        if level < 50 { return .yellow }
-        return .green
+        BluetoothBatteryTint.color(for: level)
     }
     
     private func progress(for level: Int) -> CGFloat {

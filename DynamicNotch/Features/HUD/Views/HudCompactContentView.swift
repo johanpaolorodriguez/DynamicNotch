@@ -25,8 +25,8 @@ struct HudCompactContentView: NotchCompactView {
             indicatorStyle: indicatorStyle,
             tintStyle: indicatorTintStyle,
             showsGlow: showsIndicatorGlow,
-            barWidth: 50,
-            barHeight: 6,
+            barWidth: 30,
+            barHeight: 5,
             circleSize: isNotchlessScreen ? 18 : 19,
             circleLineWidth: 3
         )

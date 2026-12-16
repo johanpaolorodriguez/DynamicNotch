@@ -1,31 +1,25 @@
 import SwiftUI
 internal import EventKit
 
+/// Compact calendar: the calendar glyph on the left and the countdown ("12m") on the right. The bubble
+/// shows the countdown alone, so it carries live data rather than a logo.
 struct CalendarMinimalNotchView: NotchCompactView {
-    @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @ObservedObject var calendarViewModel: CalendarViewModel
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 6 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 7 : 14 }
-    
     var compactLeading: some View {
-        Image(systemName: "calendar")
-            .font(.system(size: isNotchlessScreen ? 18 : 20, weight: .semibold))
-            .foregroundStyle(.white)
+        LiveActivityGlyph(systemName: "calendar", tint: .red)
     }
 
     var compactTrailing: some View {
-        if calendarViewModel.nextEvent != nil {
-            Text(calendarViewModel.formattedNextEventTime)
-                .font(.system(size: 14, design: .rounded))
-                .foregroundStyle(.red.gradient)
-                .monospacedDigit()
+        if let countdown = calendarViewModel.compactCountdownText {
+            Text(verbatim: countdown)
+                .foregroundStyle(.red)
         }
     }
 
     var minimal: some View {
-        Image(systemName: "calendar")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
+        Text(verbatim: calendarViewModel.compactCountdownText ?? "")
+            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+            .foregroundStyle(.red)
     }
 }

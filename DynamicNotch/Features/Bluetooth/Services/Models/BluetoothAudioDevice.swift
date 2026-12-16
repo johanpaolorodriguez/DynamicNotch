@@ -12,6 +12,8 @@ struct BluetoothAudioDevice: Identifiable {
     let name: String
     let address: String
     let batteryLevel: Int?
+    /// Left, right and case levels when the device reports them; `batteryLevel` is the aggregate.
+    let batteryParts: BluetoothBatteryParts?
     let deviceType: BluetoothAudioDeviceType
 
     init(
@@ -19,12 +21,14 @@ struct BluetoothAudioDevice: Identifiable {
         name: String,
         address: String,
         batteryLevel: Int?,
+        batteryParts: BluetoothBatteryParts? = nil,
         deviceType: BluetoothAudioDeviceType
     ) {
         self.id = id
         self.name = name
         self.address = address
         self.batteryLevel = batteryLevel
+        self.batteryParts = batteryParts
         self.deviceType = deviceType
     }
 }
@@ -36,6 +40,18 @@ extension BluetoothAudioDevice {
             name: name,
             address: address,
             batteryLevel: batteryLevel,
+            batteryParts: batteryParts,
+            deviceType: deviceType
+        )
+    }
+
+    func withBatteryParts(_ batteryParts: BluetoothBatteryParts?) -> BluetoothAudioDevice {
+        BluetoothAudioDevice(
+            id: id,
+            name: name,
+            address: address,
+            batteryLevel: batteryLevel,
+            batteryParts: batteryParts,
             deviceType: deviceType
         )
     }

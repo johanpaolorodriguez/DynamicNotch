@@ -24,29 +24,10 @@ enum DragAndDropTarget: String, Hashable, CaseIterable {
         }
     }
 
-    var activityStrokeColor: Color {
-        color.opacity(0.3)
-    }
-
     var acceptsDrop: Bool {
         switch self {
         case .airDrop, .tray:
             return true
-        }
-    }
-
-    @ViewBuilder
-    func titleIcon(locale: Locale? = nil) -> some View {
-        switch self {
-        case .airDrop:
-            Text(locale?.dn("notch.dragDrop.airDrop", fallback: "AirDrop") ?? L10n.notch("notch.dragDrop.airDrop", fallback: "AirDrop"))
-                .font(.system(size: 12))
-                .foregroundStyle(.white)
-
-        case .tray:
-            Text(locale?.dn("notch.dragDrop.tray", fallback: "Tray") ?? L10n.notch("notch.dragDrop.tray", fallback: "Tray"))
-                .font(.system(size: 12))
-                .foregroundStyle(color)
         }
     }
 

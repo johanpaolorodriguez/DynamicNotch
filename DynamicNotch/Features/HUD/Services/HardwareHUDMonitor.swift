@@ -95,6 +95,11 @@ final class HardwareHUDMonitor {
                 self?.handleExternalVolumeChange(level: level, deviceName: deviceName)
             }
         }
+        audioChangeObserver.onOutputDeviceChange = { [weak self] level, deviceName in
+            MainActor.assumeIsolated {
+                self?.emit(.outputChanged(level: level, deviceName: deviceName))
+            }
+        }
     }
 
     private func updateAudioChangeObservation() {

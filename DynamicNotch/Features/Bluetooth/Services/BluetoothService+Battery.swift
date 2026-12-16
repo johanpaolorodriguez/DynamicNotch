@@ -39,7 +39,9 @@ extension BluetoothService {
         var updatedDevices: [BluetoothAudioDevice] = []
         for device in connectedDevices {
             let refreshedLevel = bestBatteryLevel(for: device)
-            let updatedDevice = device.withBatteryLevel(refreshedLevel)
+            let updatedDevice = device
+                .withBatteryLevel(refreshedLevel)
+                .withBatteryParts(batteryParts(for: device))
             updatedDevices.append(updatedDevice)
 
             if refreshedLevel != nil {
@@ -59,6 +61,40 @@ extension BluetoothService {
            updatedDevices.contains(where: { $0.batteryLevel == nil }) {
             requestPmsetFallback(reason: "missing battery after refresh")
         }
+    }
+
+    /// Left, right and case levels from the paired-device cache, when the device reports them.
+    /// `bestBatteryLevel` still supplies the aggregate; this only adds the parts.
+    func batteryParts(for device: BluetoothAudioDevice) -> BluetoothBatteryParts? {
+        let target = normalizeBluetoothIdentifier(device.address)
+        guard !target.isEmpty,
+              let preferences = UserDefaults(suiteName: bluetoothPreferencesSuite),
+              let deviceCache = preferences.object(forKey: "DeviceCache") as? [String: Any] else {
+            return nil
+        }
+
+        for (key, value) in deviceCache {
+            guard let payload = value as? [String: Any] else { continue }
+            let identifiers = Set(identifiersFromDeviceCachePayload(payload) + [normalizeBluetoothIdentifier(key)])
+            guard identifiers.contains(target) else { continue }
+
+            let parts = BluetoothBatteryParts(
+                left: partLevel(["BatteryPercentLeft", "device_batteryLevelLeft", "Left Battery Level"], in: payload),
+                right: partLevel(["BatteryPercentRight", "device_batteryLevelRight", "Right Battery Level"], in: payload),
+                batteryCase: partLevel(["BatteryPercentCase", "device_batteryLevelCase"], in: payload)
+            )
+            return parts.isEmpty ? nil : parts
+        }
+        return nil
+    }
+
+    private func partLevel(_ keys: [String], in payload: [String: Any]) -> Int? {
+        for key in keys {
+            if let raw = payload[key], let level = convertToBatteryPercentage(raw) {
+                return clampBatteryPercentage(level)
+            }
+        }
+        return nil
     }
 
     func bestBatteryLevel(for device: BluetoothAudioDevice) -> Int? {

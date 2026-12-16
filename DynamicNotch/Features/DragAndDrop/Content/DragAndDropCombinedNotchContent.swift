@@ -15,29 +15,35 @@ struct DragAndDropCombinedNotchContent: NotchContentProtocol, DynamicIslandCusto
 
     var priority: Int { NotchContentRegistry.DragAndDrop.combined.priority }
 
+    /// The keyline follows the hovered target's colour.
     var strokeColor: Color {
         switch airDropViewModel.targetedDropTarget {
         case .airDrop:
-            return DragAndDropTarget.airDrop.activityStrokeColor
+            return LiveActivityLayout.keyline(DragAndDropTarget.airDrop.color)
 
         case .tray:
-            return DragAndDropTarget.tray.activityStrokeColor
+            return LiveActivityLayout.keyline(DragAndDropTarget.tray.color)
 
         case nil:
-            return .white.opacity(0.2)
+            return LiveActivityLayout.keyline(LiveActivityColor.primary)
         }
     }
 
+    /// The drop frame is the shared 380 pt expanded frame, with both tiles as its body.
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        return (top: 24, bottom: 36)
+        LiveActivityLayout.expandedCornerRadius
     }
 
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 200, height: baseHeight + 110)
+        LiveActivityLayout.expandedSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: DragAndDropDropGeometry.tileHeight
+        )
     }
-    
+
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.25
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
 
     @MainActor

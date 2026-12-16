@@ -7,25 +7,22 @@
 
 import SwiftUI
 
-struct ChargerNotchView: View {
-    @Environment(\.locale) private var locale
+/// Compact charging alert: a bolt on the left, the level on the right.
+struct ChargerNotchView: NotchCompactView {
     @ObservedObject var powerService: PowerService
-    
-    private var batteryColor: Color {
-        if powerService.isLowPowerMode {
-            return .yellow
-        } else if powerService.batteryLevel <= 20 {
-            return .red
-        } else {
-            return .green
-        }
+
+    private var tint: Color {
+        BatteryTint.color(level: powerService.batteryLevel, isLowPowerMode: powerService.isLowPowerMode)
     }
-    
-    var body: some View {
-        BatteryCompactStatusView(
-            title: locale.dn("notch.battery.charging", fallback: "Charging"),
-            batteryLevel: powerService.batteryLevel,
-            tint: batteryColor
-        )
+
+    var compactLeading: some View {
+        Image(systemName: "bolt.fill")
+            .font(.system(size: LiveActivityLayout.earGlyphSize, weight: .semibold))
+            .foregroundStyle(tint)
+    }
+
+    var compactTrailing: some View {
+        Text(verbatim: "\(powerService.batteryLevel)%")
+            .foregroundStyle(tint)
     }
 }

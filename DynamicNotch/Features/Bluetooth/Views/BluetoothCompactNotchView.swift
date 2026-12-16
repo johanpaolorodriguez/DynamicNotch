@@ -22,13 +22,11 @@ struct BluetoothCompactNotchView: NotchCompactView {
     }
     
     private var clampedLevel: Int? {
-        bluetoothViewModel.batteryLevel.map { max(0, min(100, $0)) }
+        bluetoothViewModel.lowestBatteryLevel.map { max(0, min(100, $0)) }
     }
-    
+
     private func tint(for level: Int) -> Color {
-        if level < 20 { return .red }
-        if level < 50 { return .yellow }
-        return .green
+        BluetoothBatteryTint.color(for: level)
     }
 
     var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 4 : 13 }
@@ -43,7 +41,7 @@ struct BluetoothCompactNotchView: NotchCompactView {
         switch batteryIndicatorStyle {
         case .circle:
             BluetoothBatteryIndicatorView(
-                batteryLevel: bluetoothViewModel.batteryLevel,
+                batteryLevel: bluetoothViewModel.lowestBatteryLevel,
                 circleSize: 18,
                 circleLineWidth: 3,
                 usesTintedTrackStroke: isBatteryStrokeActive

@@ -13,7 +13,7 @@ struct HudStandardContentView: View {
     var body: some View {
         HStack {
             Text(verbatim: kind.title)
-                .font(.system(size: 14))
+                .font(LiveActivityFont.row)
                 .foregroundColor(.white)
                 .contentTransition(.numericText())
             

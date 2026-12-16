@@ -4,7 +4,8 @@ struct NotchDragAndDropDestinationOverlay: View {
     @ObservedObject var airDropViewModel: AirDropNotchViewModel
     @ObservedObject var airDropController: NotchAirDropController
     @ObservedObject var settingsViewModel: SettingsViewModel
-    
+    @Environment(\.isNotchlessScreen) private var isNotchlessScreen
+
     var body: some View {
         DragAndDropDestinationView(
             isTargeted: $airDropController.isTargeted,
@@ -13,6 +14,7 @@ struct NotchDragAndDropDestinationOverlay: View {
                 set: { airDropViewModel.setTargetedDropTarget($0) }
             ),
             mode: settingsViewModel.mediaAndFiles.dragAndDropActivityMode,
+            horizontalInset: DragAndDropDropGeometry.horizontalInset(isNotchless: isNotchlessScreen),
             onDropPasteboard: { target, pasteboard in
                 switch target {
                 case .airDrop:

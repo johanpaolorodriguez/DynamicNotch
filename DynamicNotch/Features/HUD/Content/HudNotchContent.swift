@@ -4,7 +4,9 @@ enum HudEvent: Equatable {
     case display(Int)
     case keyboard(Int)
     case volume(level: Int, deviceName: String?)
-    
+    /// The default output device changed (headphones connected, output switched). Opens the expanded alert.
+    case outputChanged(level: Int, deviceName: String?)
+
     static func volume(_ level: Int) -> HudEvent {
         return .volume(level: level, deviceName: nil)
     }
@@ -24,9 +26,24 @@ struct HudNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     let indicatorTintStyle: HudIndicatorTintStyle
     let showsIndicatorGlow: Bool
     let usesColoredLevelStroke: Bool
-    
-    var strokeColor: Color { HudLevelStyling.strokeTint(for: level, isEnabled: usesColoredLevelStroke) }
-    
+    /// `true` for an output-device change: the alert opens expanded (device name, level bar) and has no controls.
+    let presentsOutputChange: Bool
+
+    /// Output-change alerts keep the shared keyline; key-press HUDs keep the user's level-colour stroke setting.
+    var strokeColor: Color {
+        presentsOutputChange
+            ? LiveActivityLayout.keyline(LiveActivityColor.primary)
+            : HudLevelStyling.strokeTint(for: level, isEnabled: usesColoredLevelStroke)
+    }
+
+    var isExpandable: Bool { presentsOutputChange }
+    var expandsWhenShownAsAlert: Bool { presentsOutputChange }
+
+    /// Body under the ear row in the expanded HUD style: the level bar.
+    private static let expandedStyleBodyHeight: CGFloat = 8
+    /// Body under the ear row for an output change: device name, subtitle, level bar.
+    private static let outputChangeBodyHeight: CGFloat = 50
+
     init(
         kind: HudPresentationKind,
         level: Int,
@@ -36,6 +53,7 @@ struct HudNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         showsIndicatorGlow: Bool = true,
         usesColoredLevelStroke: Bool = false,
         deviceName: String? = nil,
+        presentsOutputChange: Bool = false,
         applicationSettings: ApplicationSettingsStore? = nil
     ) {
         self.kind = kind
@@ -46,35 +64,87 @@ struct HudNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         self.showsIndicatorGlow = showsIndicatorGlow
         self.usesColoredLevelStroke = usesColoredLevelStroke
         self.deviceName = deviceName
+        self.presentsOutputChange = presentsOutputChange
         self.applicationSettings = applicationSettings
     }
-    
+
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
         if style == .expanded {
-            return (top: baseRadius + 6, bottom: baseRadius + 10)
+            return LiveActivityLayout.expandedCornerRadius
         } else {
             return (top: baseRadius - 4, bottom: baseRadius)
         }
     }
-    
+
+    func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
+        LiveActivityLayout.expandedCornerRadius
+    }
+
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
+        if style == .expanded {
+            return LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
+        }
         return baseHeight * 0.5
     }
-    
+
+    func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
+    }
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width = baseWidth + widthOffset
-        let height = style == .expanded ? baseHeight + 40 : baseHeight
-        
-        return .init(width: width, height: height)
+        switch style {
+        case .compact:
+            return LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
+        case .standard:
+            return .init(width: baseWidth + standardWidthOffset, height: baseHeight)
+        case .expanded:
+            return LiveActivityLayout.expandedSize(
+                baseWidth: baseWidth,
+                baseHeight: baseHeight,
+                bodyHeight: Self.expandedStyleBodyHeight
+            )
+        }
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width = baseWidth + dynamicIslandWidthOffset
-        let height = style == .expanded ? baseHeight + 45 : baseHeight
-        
-        return .init(width: width, height: height)
+        switch style {
+        case .compact:
+            return LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
+        case .standard:
+            return .init(width: baseWidth + standardDynamicIslandWidthOffset, height: baseHeight)
+        case .expanded:
+            return LiveActivityLayout.expandedDynamicIslandSize(
+                baseWidth: baseWidth,
+                baseHeight: baseHeight,
+                bodyHeight: Self.expandedStyleBodyHeight
+            )
+        }
     }
-    
+
+    func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
+        guard presentsOutputChange else { return compactSize(baseWidth: baseWidth, baseHeight: baseHeight) }
+        return LiveActivityLayout.expandedSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: Self.outputChangeBodyHeight
+        )
+    }
+
+    func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
+        guard presentsOutputChange else { return dynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight) }
+        return LiveActivityLayout.expandedDynamicIslandSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: Self.outputChangeBodyHeight
+        )
+    }
+
+    @MainActor
+    func expandedView() -> AnyView {
+        guard presentsOutputChange else { return compactView() }
+        return AnyView(HudOutputChangeExpandedView(kind: kind, level: level, deviceName: deviceName))
+    }
+
     @MainActor
     func compactView() -> AnyView {
         AnyView(
@@ -91,49 +161,22 @@ struct HudNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         )
     }
     
-    private var widthOffset: CGFloat {
-        switch style {
-        case .standard:
-            switch indicatorStyle {
-            case .bar:
-                return kind == .keyboard ? 150 : 140
-            case .circle:
-                return 140
-            }
-            
-        case .compact:
-            switch indicatorStyle {
-            case .bar:
-                return 140
-            case .circle:
-                return 85
-            }
-            
-        case .expanded:
-            return 85
+    /// The standard style keeps its wider label-and-bar layout, so it sits outside the 56 pt compact sides.
+    private var standardWidthOffset: CGFloat {
+        switch indicatorStyle {
+        case .bar:
+            return kind == .keyboard ? 150 : 140
+        case .circle:
+            return 140
         }
     }
-    
-    private var dynamicIslandWidthOffset: CGFloat {
-        switch style {
-        case .standard:
-            switch indicatorStyle {
-            case .bar:
-                return kind == .keyboard ? 140 : 130
-            case .circle:
-                return 125
-            }
-            
-        case .compact:
-            switch indicatorStyle {
-            case .bar:
-                return 130
-            case .circle:
-                return 60
-            }
-            
-        case .expanded:
-            return 150
+
+    private var standardDynamicIslandWidthOffset: CGFloat {
+        switch indicatorStyle {
+        case .bar:
+            return kind == .keyboard ? 140 : 130
+        case .circle:
+            return 125
         }
     }
 }

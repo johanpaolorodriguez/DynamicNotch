@@ -7,79 +7,84 @@
 
 import SwiftUI
 
+/// The detailed AirPods alert on the shared expanded frame: the device glyph in the left ear, the
+/// lowest level in the right ear, the name under it, and a ring per part the device reports
+/// (left, right, case). With no per-part data, one ring carries the aggregate level.
 struct BluetoothDetailedNotchView: View {
-    @Environment(\.isNotchlessScreen) var isNotchlessScreen
     @Environment(\.locale) var locale
-    @Environment(\.notchScale) var notchScale
-    
+
     @ObservedObject var bluetoothViewModel: BluetoothViewModel
     @ObservedObject var settings: ConnectivitySettingsStore
-    
-    private var isBatteryStrokeActive: Bool {
-        settings.isBluetoothBatteryStrokeEnabled
-    }
-    
-    private var clampedLevel: Int? {
-        bluetoothViewModel.batteryLevel.map { max(0, min(100, $0)) }
-    }
-    
-    private func tint(for level: Int) -> Color {
-        if level < 20 { return .red }
-        if level < 50 { return .yellow }
-        return .green
-    }
-    
+
     var body: some View {
-        HStack(spacing: 16) {
-            deviceImage
-            description
-                .padding(.top, isNotchlessScreen ? 15 : 0)
-            Spacer()
-            indicator
-        }
-        .padding(.top, isNotchlessScreen ? 0 : 20)
-        .padding(.leading, isNotchlessScreen ? 15 : 38)
-        .padding(.trailing, isNotchlessScreen ? 15 : 36)
-    }
-    
-    private var deviceImage: some View {
-        Image(systemName: bluetoothViewModel.deviceType.sfSymbol)
-            .font(.system(size: 30))
-            .foregroundStyle(.white)
-    }
-    
-    private var description: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(locale.dn("notch.bluetooth.connected", fallback: "Connected"))
-                .lineLimit(1)
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.4))
-            
-            MarqueeText(
-                $bluetoothViewModel.deviceName,
-                font: .system(size: 15, weight: .regular),
-                nsFont: .body,
-                textColor: .white.opacity(0.8),
-                backgroundColor: .clear,
-                minDuration: 0.5,
-                frameWidth: isNotchlessScreen ? 100.scaled(by: notchScale) : 130.scaled(by: notchScale)
-            )
-        }
-    }
-    
-    private var indicator: some View {
-        ZStack {
-            BluetoothBatteryIndicatorView(
-                batteryLevel: bluetoothViewModel.batteryLevel,
-                circleSize: 45,
-                circleLineWidth: 5.0,
-                usesTintedTrackStroke: isBatteryStrokeActive
-            )
-            if let clampedLevel {
-                Text(String(describing: clampedLevel))
-                    .font(.system(size: 16))
-                    .foregroundStyle(tint(for: clampedLevel))
+        LiveActivityExpandedLayout {
+            LiveActivityGlyph(systemName: bluetoothViewModel.deviceType.sfSymbol, tint: LiveActivityColor.primary)
+        } trailingEar: {
+            earLevel
+        } content: {
+            HStack(alignment: .center, spacing: 12) {
+                LiveActivityTitleStack(
+                    title: bluetoothViewModel.deviceName,
+                    subtitle: locale.dn("notch.bluetooth.connected", fallback: "Connected")
+                )
+                Spacer(minLength: 8)
+                batteryRings
             }
+        }
+    }
+
+    @ViewBuilder
+    private var earLevel: some View {
+        if let level = bluetoothViewModel.lowestBatteryLevel {
+            Text(verbatim: "\(max(0, min(100, level)))%")
+                .foregroundStyle(BluetoothBatteryTint.color(for: level))
+        } else {
+            Text(verbatim: "---")
+                .foregroundStyle(LiveActivityColor.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var batteryRings: some View {
+        if let parts = bluetoothViewModel.batteryParts, !parts.reported.isEmpty {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(parts.reported) { entry in
+                    VStack(spacing: 3) {
+                        ring(for: entry.level, size: 30, lineWidth: 3)
+                        Text(verbatim: label(for: entry.part))
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(LiveActivityColor.secondary)
+                    }
+                }
+            }
+        } else if let level = bluetoothViewModel.batteryLevel {
+            ring(for: level, size: 34, lineWidth: 3.2)
+                .overlay {
+                    Text(verbatim: "\(max(0, min(100, level)))")
+                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(BluetoothBatteryTint.color(for: level))
+                }
+        }
+    }
+
+    private func ring(for level: Int, size: CGFloat, lineWidth: CGFloat) -> some View {
+        let clamped = max(0, min(100, level))
+        return LiveActivityRing(
+            progress: Double(clamped) / 100,
+            tint: BluetoothBatteryTint.color(for: clamped),
+            size: size,
+            lineWidth: lineWidth
+        )
+    }
+
+    private func label(for part: BluetoothBatteryParts.Part) -> String {
+        switch part {
+        case .left:
+            return locale.dn("notch.bluetooth.left", fallback: "L")
+        case .right:
+            return locale.dn("notch.bluetooth.right", fallback: "R")
+        case .batteryCase:
+            return locale.dn("notch.bluetooth.case", fallback: "Case")
         }
     }
 }

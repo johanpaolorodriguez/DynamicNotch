@@ -15,28 +15,33 @@ enum AirDropEvent: Equatable {
 
 struct AirDropNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     let id = NotchContentRegistry.DragAndDrop.airDrop.id
-    
+
     let airDropViewModel: AirDropNotchViewModel
     let settingsViewModel: SettingsViewModel
 
     var priority: Int { NotchContentRegistry.DragAndDrop.airDrop.priority }
 
     var strokeColor: Color {
-        DragAndDropTarget.airDrop.activityStrokeColor
+        LiveActivityLayout.keyline(DragAndDropTarget.airDrop.color)
     }
-    
+
+    /// The drop frame is the shared 380 pt expanded frame, with the drop tiles as its body.
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        return (top: 24, bottom: 40)
+        LiveActivityLayout.expandedCornerRadius
     }
-    
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        return .init(width: baseWidth + 80, height: baseHeight + 110)
+        LiveActivityLayout.expandedSize(
+            baseWidth: baseWidth,
+            baseHeight: baseHeight,
+            bodyHeight: DragAndDropDropGeometry.tileHeight
+        )
     }
-    
+
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.22
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
-    
+
     @MainActor
     func compactView() -> AnyView {
         AnyView(

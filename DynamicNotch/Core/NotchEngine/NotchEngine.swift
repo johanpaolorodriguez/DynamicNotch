@@ -249,7 +249,9 @@ final class NotchEngine: ObservableObject {
                 currentTemporaryNotificationDuration = duration
 
                 withAnimation(animations.updateContent) {
+                    let previous = notchModel.temporaryNotificationContent
                     notchModel.temporaryNotificationContent = content
+                    updateAlertExpansion(from: previous, to: content)
                     notchModel.updateToken = UUID()
                 }
 
@@ -339,6 +341,7 @@ final class NotchEngine: ObservableObject {
             hide: { [weak self] in
                 guard let self else { return }
                 withAnimation(self.animations.hideContent) {
+                    self.updateAlertExpansion(from: self.notchModel.temporaryNotificationContent, to: nil)
                     self.notchModel.temporaryNotificationContent = nil
                     self.currentTemporaryNotificationDuration = nil
                 }
@@ -640,7 +643,9 @@ final class NotchEngine: ObservableObject {
             if notchModel.temporaryNotificationContent?.id == content.id {
                 currentTemporaryNotificationDuration = duration
                 withAnimation(animations.updateContent) {
+                    let previous = notchModel.temporaryNotificationContent
                     notchModel.temporaryNotificationContent = content
+                    updateAlertExpansion(from: previous, to: content)
                     notchModel.updateToken = UUID()
                 }
                 if !notchModel.isLiveActivityExpanded {
@@ -731,12 +736,14 @@ final class NotchEngine: ObservableObject {
                         self.notchModel.liveActivityContent = nil
                     }
                     self.notchModel.secondaryLiveActivityContent = nil
+                    self.updateAlertExpansion(from: self.notchModel.temporaryNotificationContent, to: nil)
                     self.notchModel.temporaryNotificationContent = nil
                 }
             },
             show: { [weak self] in
                 guard let self else { return }
                 withAnimation(self.animations.showContent) {
+                    self.updateAlertExpansion(from: nil, to: content)
                     self.notchModel.temporaryNotificationContent = content
                 }
                 self.currentTemporaryNotificationDuration = duration
@@ -808,6 +815,13 @@ final class NotchEngine: ObservableObject {
     private func cancelTemporary() {
         temporaryTask?.cancel()
         temporaryTask = nil
+    }
+
+    /// Alerts that open expanded (`expandsWhenShownAsAlert`) own `isExpanded` while they are the
+    /// visible alert. Other alerts leave the presentation mode alone.
+    private func updateAlertExpansion(from previous: NotchContentProtocol?, to next: NotchContentProtocol?) {
+        guard previous?.expandsWhenShownAsAlert == true || next?.expandsWhenShownAsAlert == true else { return }
+        notchModel.isExpanded = next?.expandsWhenShownAsAlert == true && next?.isExpandable == true
     }
 
     private func restartTemporaryTimer(duration: TimeInterval) {
