@@ -23,34 +23,35 @@ struct DownloadNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         }
     }
     
-    private var indicatorStyle: DownloadProgressIndicatorStyle {
-        settingsViewModel.mediaAndFiles.downloadsProgressIndicatorStyle
+    var strokeColor: Color {
+        LiveActivityLayout.keyline(DownloadActivityFormat.tint)
     }
-    
+
+    /// Ear row, filename and subtitle, and the progress bar.
+    private static let expandedBodyHeight: CGFloat = 52
+
     func compactSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width: CGFloat = indicatorStyle == .circle ? 70 : 90
-        return .init(width: baseWidth + width, height: baseHeight)
+        LiveActivityLayout.compactSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
-    
+
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let width: CGFloat = indicatorStyle == .circle ? 60 : 90
-        return .init(width: baseWidth + width, height: baseHeight)
+        LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
     }
-    
+
     func expandedSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 150, height: baseHeight + 65)
+        LiveActivityLayout.expandedSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        .init(width: baseWidth + 230, height: baseHeight + 65)
+        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
     }
-    
+
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
-        (top: 24, bottom: 34)
+        LiveActivityLayout.expandedCornerRadius
     }
-    
+
     func expandedDynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
-        baseHeight * 0.45
+        LiveActivityLayout.expandedDynamicIslandCornerRadius(baseHeight: baseHeight)
     }
     
     @MainActor
