@@ -5,6 +5,25 @@ import CoreAudio
 
 @MainActor
 final class NowPlayingViewModelIntegrationTests: XCTestCase {
+    func testLiveStreamWithEndlessDurationIsShown() async {
+        let service = MediaRemoteNowPlayingService()
+        var received: NowPlayingSnapshot?
+        service.onSnapshotChange = { received = $0 }
+
+        // As Firefox reports a live stream.
+        service.processAdapterLine(#"""
+        {"type":"data","diff":false,"payload":{"title":"Live","artist":"Channel","album":"","playing":true,\#
+        "playbackRate":1,"durationMicros":9.223372036854776e+18,"elapsedTimeMicros":7893732139,\#
+        "timestampEpochMicros":1798484062820146,"processIdentifier":14551,"bundleIdentifier":"org.mozilla.firefox"}}
+        """#)
+        try? await Task.sleep(nanoseconds: 50_000_000)
+
+        XCTAssertEqual(received?.title, "Live")
+        XCTAssertEqual(received?.isPlaying, true)
+        XCTAssertEqual(received?.duration, 0)
+        XCTAssertEqual(received?.elapsedTime ?? 0, 7893.732139, accuracy: 0.001)
+    }
+
     func testPublishesStartedAndStoppedEventsWhenSessionLifecycleChanges() {
         let service = FakeNowPlayingService()
         let viewModel = NowPlayingViewModel(service: service)
@@ -351,7 +370,6 @@ final class NowPlayingViewModelIntegrationTests: XCTestCase {
         XCTAssertTrue(viewModel.artworkImage === firstArtworkImage)
 
         try? await Task.sleep(nanoseconds: 550_000_000)
-        await Task.yield()
 
         XCTAssertFalse(viewModel.artworkImage === firstArtworkImage)
         XCTAssertNotEqual(viewModel.artworkPalette, .fallback)

@@ -18,13 +18,14 @@ final class MediaRemoteNowPlayingService: NowPlayingMonitoring, NowPlayingDetail
         let artist: String?
         let album: String?
         let duration: Double?
-        let durationMicros: Int64?
+        // Micros are Double: a live stream's length is "infinite" (9.2e18), which overflows Int64.
+        let durationMicros: Double?
         let elapsedTime: Double?
-        let elapsedTimeMicros: Int64?
+        let elapsedTimeMicros: Double?
         let elapsedTimeNow: Double?
-        let elapsedTimeNowMicros: Int64?
+        let elapsedTimeNowMicros: Double?
         let timestamp: Double?
-        let timestampEpochMicros: Int64?
+        let timestampEpochMicros: Double?
         let playbackRate: Double?
         let shuffleMode: Int?
         let repeatMode: Int?
@@ -153,6 +154,21 @@ private extension NowPlayingCommand {
     }
 }
 
+extension MediaRemoteNowPlayingService {
+    /// One line of the adapter's JSON stream.
+    func processAdapterLine(_ line: String) {
+        guard let data = line.data(using: .utf8) else { return }
+
+        do {
+            let message = try decoder.decode(AdapterStreamMessage.self, from: data)
+            guard message.type == nil || message.type == "data" else { return }
+            publish(snapshot: makeSnapshot(from: message.payload))
+        } catch {
+            fputs("MediaRemote adapter: unreadable update: \(error)\n", stderr)
+        }
+    }
+}
+
 private extension MediaRemoteNowPlayingService {
     func launchHelperProcess() {
         guard isMonitoring else { return }
@@ -248,18 +264,6 @@ private extension MediaRemoteNowPlayingService {
 
             guard !line.isEmpty else { continue }
             processAdapterLine(line)
-        }
-    }
-
-    func processAdapterLine(_ line: String) {
-        guard let data = line.data(using: .utf8) else { return }
-
-        do {
-            let message = try decoder.decode(AdapterStreamMessage.self, from: data)
-            guard message.type == nil || message.type == "data" else { return }
-            publish(snapshot: makeSnapshot(from: message.payload))
-        } catch {
-            return
         }
     }
 
@@ -583,8 +587,11 @@ private extension MediaRemoteNowPlayingService.AdapterPayload {
         elapsedSeconds > 0
     }
 
+    /// 0 when unknown, which includes live streams: they report an endless length.
     var durationSeconds: TimeInterval {
-        duration ?? seconds(fromMicroseconds: durationMicros) ?? 0
+        let seconds = duration ?? seconds(fromMicroseconds: durationMicros) ?? 0
+        let longestRealDuration: TimeInterval = 30 * 24 * 3600
+        return seconds < longestRealDuration ? seconds : 0
     }
 
     var elapsedSeconds: TimeInterval {
@@ -597,7 +604,7 @@ private extension MediaRemoteNowPlayingService.AdapterPayload {
 
     var refreshedAtDate: Date {
         if let timestampEpochMicros, timestampEpochMicros > 0 {
-            let epochSeconds = TimeInterval(timestampEpochMicros) / MediaRemoteNowPlayingService.microsecondsPerSecond
+            let epochSeconds = timestampEpochMicros / MediaRemoteNowPlayingService.microsecondsPerSecond
             let date = Date(timeIntervalSince1970: epochSeconds)
             if abs(date.timeIntervalSinceNow) < 3600 {
                 return date
@@ -667,9 +674,9 @@ private extension MediaRemoteNowPlayingService.AdapterPayload {
             .joined(separator: "|")
     }
 
-    private func seconds(fromMicroseconds microseconds: Int64?) -> TimeInterval? {
+    private func seconds(fromMicroseconds microseconds: Double?) -> TimeInterval? {
         guard let microseconds else { return nil }
-        return TimeInterval(microseconds) / MediaRemoteNowPlayingService.microsecondsPerSecond
+        return microseconds / MediaRemoteNowPlayingService.microsecondsPerSecond
     }
 }
 
