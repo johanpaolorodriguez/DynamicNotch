@@ -25,49 +25,29 @@ final class NotchEventCoordinatorIntegrationTests: XCTestCase {
         XCTAssertNil(state.temporaryNotificationContent)
     }
 
-    func testFocusOffReplacesFocusLiveActivityWithTemporaryNotification() async {
-        let context = makeContext(focusOnAutoHideEnabled: false)
+    func testFocusOffReplacesFocusOnNotification() async {
+        for mode in [FocusModeType.doNotDisturb, .sleep] {
+            let context = makeContext()
 
-        context.coordinator.handleFocusEvent(.FocusOn(.doNotDisturb))
+            context.coordinator.handleFocusEvent(.FocusOn(mode))
+            await assertEventually {
+                await MainActor.run {
+                    context.notchViewModel.notchModel.temporaryNotificationContent?.id == NotchContentRegistry.Focus.active.id
+                }
+            }
 
-        await assertEventually {
-            await MainActor.run { context.notchViewModel.notchModel.liveActivityContent?.id == NotchContentRegistry.Focus.active.id }
-        }
-
-        context.coordinator.handleFocusEvent(.FocusOff(.doNotDisturb))
-
-        await assertEventually {
-            await MainActor.run {
-                context.notchViewModel.notchModel.liveActivityContent == nil &&
-                context.notchViewModel.notchModel.temporaryNotificationContent?.id == NotchContentRegistry.Focus.inactive.id
+            context.coordinator.handleFocusEvent(.FocusOff(mode))
+            await assertEventually {
+                await MainActor.run {
+                    context.notchViewModel.notchModel.liveActivityContent == nil &&
+                    context.notchViewModel.notchModel.temporaryNotificationContent?.id == NotchContentRegistry.Focus.inactive.id
+                }
             }
         }
     }
 
-    func testSleepFocusOnAndOffLiveActivityDismissal() async {
-        let context = makeContext(focusOnAutoHideEnabled: false)
-
-        context.coordinator.handleFocusEvent(.FocusOn(.sleep))
-
-        await assertEventually {
-            await MainActor.run { context.notchViewModel.notchModel.liveActivityContent?.id == NotchContentRegistry.Focus.active.id }
-        }
-
-        context.coordinator.handleFocusEvent(.FocusOff(.sleep))
-
-        await assertEventually {
-            await MainActor.run {
-                context.notchViewModel.notchModel.liveActivityContent == nil &&
-                context.notchViewModel.notchModel.temporaryNotificationContent?.id == NotchContentRegistry.Focus.inactive.id
-            }
-        }
-    }
-
-    func testFocusOnWithAutoHideShowsTemporaryNotificationAndDismisses() async {
-        let context = makeContext(
-            temporaryActivityDurationScale: 0.2,
-            focusOnAutoHideEnabled: true
-        )
+    func testFocusOnShowsTemporaryNotificationAndDismisses() async {
+        let context = makeContext(temporaryActivityDurationScale: 0.2)
 
         context.coordinator.handleFocusEvent(.FocusOn(.sleep))
 
@@ -86,25 +66,19 @@ final class NotchEventCoordinatorIntegrationTests: XCTestCase {
         }
     }
 
-    func testTogglingFocusAutoHideHidesExistingLiveActivity() async {
-        let context = makeContext(focusOnAutoHideEnabled: false)
+    func testTurningOffFocusOnHidesItsNotification() async {
+        let context = makeContext()
 
         context.coordinator.handleFocusEvent(.FocusOn(.sleep))
-
         await assertEventually {
             await MainActor.run {
-                context.notchViewModel.notchModel.liveActivityContent?.id == NotchContentRegistry.Focus.active.id
+                context.notchViewModel.notchModel.temporaryNotificationContent?.id == NotchContentRegistry.Focus.active.id
             }
         }
 
-        await MainActor.run {
-            context.settingsViewModel.connectivity.isFocusOnTemporaryActivityEnabled = false
-        }
-
+        context.settingsViewModel.connectivity.isFocusOnTemporaryActivityEnabled = false
         await assertEventually {
-            await MainActor.run {
-                context.notchViewModel.notchModel.liveActivityContent == nil
-            }
+            await MainActor.run { context.notchViewModel.notchModel.temporaryNotificationContent == nil }
         }
     }
 
@@ -449,6 +423,36 @@ final class NotchEventCoordinatorIntegrationTests: XCTestCase {
         }
     }
 
+    func testPausedNowPlayingStaysUntilItsAppStopsMakingSound() async {
+        let context = makeContext(nowPlayingPauseHideTimerEnabled: true, nowPlayingPauseHideDelay: 1)
+        let nowPlayingID = NotchContentRegistry.Media.nowPlaying.id
+        context.nowPlayingViewModel.isOutputtingAudio = { _ in true }
+
+        context.nowPlayingService.publish(makeNowPlayingSnapshot(playbackRate: 0))
+        context.coordinator.handleNowPlayingEvent(context.nowPlayingViewModel.event ?? .started)
+        try? await Task.sleep(nanoseconds: 2_500_000_000)
+
+        XCTAssertEqual(context.notchViewModel.notchModel.liveActivityContent?.id, nowPlayingID)
+        XCTAssertTrue(context.nowPlayingViewModel.isPausedSourceAudible)
+
+        context.nowPlayingViewModel.isOutputtingAudio = { _ in false }
+        await assertEventually(timeout: 2.5) {
+            await MainActor.run { context.notchViewModel.notchModel.liveActivityContent?.id != nowPlayingID }
+        }
+        XCTAssertFalse(context.nowPlayingViewModel.isPausedSourceAudible)
+    }
+
+    func testAudioProbeMatchesAppAndItsHelpersOnly() {
+        let chrome = NowPlayingPlaybackSource(
+            bundleIdentifier: "com.google.Chrome", parentBundleIdentifier: nil, processIdentifier: 10
+        )
+        let matches = { PlaybackSourceAudioProbe.matches(chrome, processIdentifier: $0, bundleIdentifier: $1) }
+        XCTAssertTrue(matches(10, nil))
+        XCTAssertTrue(matches(11, "com.google.Chrome.helper"))
+        XCTAssertFalse(matches(11, "com.google.ChromeCanary"))
+        XCTAssertFalse(matches(11, nil))
+    }
+
     func testPausedNowPlayingStaysVisibleWhenPauseHideTimerIsDisabled() async {
         let context = makeContext(nowPlayingPauseHideTimerEnabled: false, nowPlayingPauseHideDelay: 1)
 
@@ -789,7 +793,6 @@ private extension NotchEventCoordinatorIntegrationTests {
         dragAndDropActivityMode: DragAndDropActivityMode = .airDrop,
         trayLiveActivityEnabled: Bool = true,
         noInternetTemporaryActivityEnabled: Bool = true,
-        focusOnAutoHideEnabled: Bool = true,
         vpnLiveActivityEnabled: Bool = true,
         wifiEventDelay: TimeInterval = 0.01
     ) -> TestContext {
@@ -804,7 +807,6 @@ private extension NotchEventCoordinatorIntegrationTests {
         UserDefaults.standard.set(true, forKey: "settings.live.hotspot")
         UserDefaults.standard.set(vpnLiveActivityEnabled, forKey: "settings.live.vpn")
         UserDefaults.standard.set(true, forKey: "settings.live.focus")
-        UserDefaults.standard.set(focusOnAutoHideEnabled, forKey: "settings.live.focus.autoHide")
         UserDefaults.standard.set(true, forKey: "settings.live.nowPlaying")
         UserDefaults.standard.set(nowPlayingPauseHideTimerEnabled, forKey: "settings.nowPlaying.pauseHideTimerEnabled")
         UserDefaults.standard.set(nowPlayingPauseHideDelay, forKey: "settings.nowPlaying.pauseHideDelay")

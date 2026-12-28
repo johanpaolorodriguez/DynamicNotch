@@ -38,7 +38,8 @@ final class DoNotDisturbManager: ObservableObject {
     }
 
     func startMonitoring() {
-        guard !isMonitoring else { return }
+        // Tests must not pick up the Mac's own Focus: it would show over the content they check.
+        guard !isMonitoring, !AppEnvironment.isRunningTests else { return }
 
         notificationCenter.addObserver(
             self,

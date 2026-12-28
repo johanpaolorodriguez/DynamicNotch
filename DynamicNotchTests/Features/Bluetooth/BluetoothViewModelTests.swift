@@ -51,7 +51,7 @@ final class BluetoothViewModelTests: XCTestCase {
 
     func testInitialState() {
         XCTAssertFalse(viewModel.isConnected)
-        XCTAssertEqual(viewModel.deviceName, "Unknown")
+        XCTAssertEqual(viewModel.deviceName, "Unknown device")
         XCTAssertNil(viewModel.batteryLevel)
         XCTAssertEqual(viewModel.deviceType, .generic)
         XCTAssertNil(viewModel.event)
@@ -103,7 +103,7 @@ final class BluetoothViewModelTests: XCTestCase {
             self.viewModel.isConnected == false
         }
 
-        XCTAssertEqual(viewModel.deviceName, "Unknown")
+        XCTAssertEqual(viewModel.deviceName, "Unknown device")
         XCTAssertNil(viewModel.batteryLevel)
         XCTAssertEqual(viewModel.deviceType, .generic)
     }

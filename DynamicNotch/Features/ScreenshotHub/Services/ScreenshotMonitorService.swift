@@ -21,6 +21,9 @@ final class ScreenshotMonitorService {
     private let fileManager = FileManager.default
     
     init(stagingDirectoryURL: URL? = nil, userTargetDirectoryURL: URL? = nil) {
+        // Any other service made during tests must not touch the Desktop either.
+        let userTargetDirectoryURL = userTargetDirectoryURL
+            ?? (AppEnvironment.isRunningTests ? FileManager.default.temporaryDirectory : nil)
         self.stagingDirectoryOverride = stagingDirectoryURL
         self.userTargetDirectoryOverride = userTargetDirectoryURL
         if let userTargetDirectoryURL {
@@ -33,7 +36,9 @@ final class ScreenshotMonitorService {
     }
     
     func startMonitoring(disableSystemThumbnail: Bool = true) {
-        guard !isMonitoring else { return }
+        // Monitoring changes the system's screenshot settings and polls folders on the main thread, so
+        // tests call `scanNow()` instead.
+        guard !isMonitoring, !AppEnvironment.isRunningTests else { return }
         isMonitoring = true
         
         self.originalScreenshotLocation = Self.getSystemScreenshotLocation()

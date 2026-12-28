@@ -10,7 +10,7 @@ final class AppEnvironmentTests: XCTestCase {
 
     func testAppContainerInitializesInactiveServicesInTestEnvironment() {
         let container = AppContainer()
-        XCTAssertTrue(container.bluetoothViewModel.deviceName == "Unknown")
+        XCTAssertTrue(container.bluetoothViewModel.deviceName == "Unknown device")
         XCTAssertFalse(container.bluetoothViewModel.isConnected)
     }
 }
