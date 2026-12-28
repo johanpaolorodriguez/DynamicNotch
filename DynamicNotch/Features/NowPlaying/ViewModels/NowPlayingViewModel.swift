@@ -17,6 +17,9 @@ final class NowPlayingViewModel: ObservableObject {
     @Published private(set) var isCurrentTrackFavorite = false
     @Published private(set) var lyricsState: NowPlayingLyricsState = .idle
     @Published private(set) var currentPlaybackSource: NowPlayingPlaybackSource?
+    /// The reported media is paused, but its app is still playing something else (another browser tab).
+    @Published private(set) var isPausedSourceAudible = false
+    var isOutputtingAudio: (NowPlayingPlaybackSource?) -> Bool = PlaybackSourceAudioProbe.isOutputtingAudio
     /// Backoff between lyrics lookup attempts. Transient network or server errors are common right
     /// after launch or wake, so a failed lookup is retried before the track is marked as failed.
     var lyricsRetryDelays: [TimeInterval] = [1.5, 4, 8]
@@ -54,6 +57,21 @@ final class NowPlayingViewModel: ObservableObject {
     #if DEBUG
     private var isShowingDebugPreviewSnapshot = false
     #endif
+
+    func refreshPausedSourceAudibility() {
+        setPausedSourceAudible(
+            snapshot.map { !$0.isPlaying && isOutputtingAudio($0.playbackSource) } ?? false
+        )
+    }
+
+    func clearPausedSourceAudibility() {
+        setPausedSourceAudible(false)
+    }
+
+    private func setPausedSourceAudible(_ isAudible: Bool) {
+        guard isPausedSourceAudible != isAudible else { return }
+        isPausedSourceAudible = isAudible
+    }
 
     var hasActiveSession: Bool {
         snapshot != nil

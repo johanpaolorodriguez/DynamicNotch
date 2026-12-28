@@ -29,6 +29,8 @@ final class NotchMediaEventsHandler {
     }
 
     func handleNowPlaying(_ event: NowPlayingEvent) {
+        nowPlayingViewModel.clearPausedSourceAudibility()
+
         switch event {
         case .started:
             cancelDeferredNowPlayingHide()
@@ -210,7 +212,7 @@ final class NotchMediaEventsHandler {
     private func scheduleNowPlayingPauseHide() {
         cancelNowPlayingPauseHideTimer()
 
-        let delay = TimeInterval(settingsViewModel.mediaAndFiles.nowPlayingPauseHideDelay)
+        let delay = max(1, TimeInterval(settingsViewModel.mediaAndFiles.nowPlayingPauseHideDelay))
         let workItem = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.nowPlayingPauseHideWorkItem = nil
@@ -218,6 +220,13 @@ final class NotchMediaEventsHandler {
             guard self.settingsViewModel.mediaAndFiles.isNowPlayingPauseHideTimerEnabled else { return }
             guard self.nowPlayingViewModel.hasActiveSession else { return }
             guard self.nowPlayingViewModel.snapshot?.isPlaying != true else { return }
+
+            // The app is still making sound, so keep the activity up and check again later.
+            self.nowPlayingViewModel.refreshPausedSourceAudibility()
+            guard !self.nowPlayingViewModel.isPausedSourceAudible else {
+                self.scheduleNowPlayingPauseHide()
+                return
+            }
 
             if self.isExpandedNowPlayingVisible {
                 self.deferredNowPlayingHideWhileExpanded = .pauseTimer
