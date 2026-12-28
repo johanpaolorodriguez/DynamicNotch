@@ -276,7 +276,14 @@ final class NotchEngine: ObservableObject {
             }
 
         case .showLiveActivity(let content):
+            // The latest request wins: drop an older dismissal, recorded or still queued.
             dismissedLiveActivityIDs.removeAll(where: { $0 == content.id })
+            eventQueue.removeAll {
+                if case .dismissLiveActivity(let id) = $0 {
+                    return id == content.id
+                }
+                return false
+            }
             updateLiveActivityStack(with: content)
 
             if notchModel.liveActivityContent?.id == content.id {
@@ -576,8 +583,8 @@ final class NotchEngine: ObservableObject {
         guard !Task.isCancelled else { return }
 
         switch state {
-        case .showLiveActivity(let content):
-            dismissedLiveActivityIDs.removeAll(where: { $0 == content.id })
+        case .showLiveActivity:
+            // `send` already cleared an older dismissal; one made while this event waited must stand.
             let bestVisible = highestPriorityVisibleActivity
 
             if bestVisible?.id == notchModel.liveActivityContent?.id {
@@ -606,6 +613,10 @@ final class NotchEngine: ObservableObject {
                 await showLiveContentTransition(highestPriorityVisibleActivity)
                 return
             }
+
+            // Already recorded by `dismissActiveContent` and replaced on screen while this event waited.
+            // Recording it again would put it ahead of later dismissals in the restore order.
+            guard !dismissedLiveActivityIDs.contains(id) else { return }
 
             if let secondary = activeLiveActivities.first(where: { $0.id == id }) {
                 if secondary.isRestorable {

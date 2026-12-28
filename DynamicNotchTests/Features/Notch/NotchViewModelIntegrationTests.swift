@@ -519,6 +519,86 @@ final class NotchViewModelIntegrationTests: XCTestCase {
     }
 
     @MainActor
+    func testQueuedShowDoesNotBringBackAnActivityDismissedMeanwhile() async {
+        // The queue delay keeps the second show waiting while the first already presents "high".
+        let viewModel = NotchViewModel(
+            settings: TestNotchSettings(),
+            hideDelay: 0.01,
+            queueDelay: 0.2
+        )
+        TestLifetime.retain(viewModel)
+
+        viewModel.send(.showLiveActivity(TestNotchContent(id: "low", priority: 10)))
+        viewModel.send(.showLiveActivity(TestNotchContent(id: "high", priority: 50)))
+        await assertEventually {
+            await MainActor.run { viewModel.notchModel.liveActivityContent?.id == "high" }
+        }
+
+        viewModel.dismissActiveContent()
+        try? await Task.sleep(nanoseconds: 700_000_000)
+
+        XCTAssertEqual(viewModel.notchModel.liveActivityContent?.id, "low")
+        XCTAssertTrue(viewModel.canRestoreDismissedContent)
+    }
+
+    @MainActor
+    func testRestoreWinsOverADismissalStillInTheQueue() async {
+        let viewModel = NotchViewModel(
+            settings: TestNotchSettings(),
+            hideDelay: 0.01,
+            queueDelay: 0.2
+        )
+        TestLifetime.retain(viewModel)
+
+        viewModel.send(.showLiveActivity(TestNotchContent(id: "low", priority: 10)))
+        viewModel.send(.showLiveActivity(TestNotchContent(id: "high", priority: 50)))
+        await assertEventually {
+            await MainActor.run { viewModel.notchModel.liveActivityContent?.id == "high" }
+        }
+
+        viewModel.dismissActiveContent()
+        await assertEventually {
+            await MainActor.run { viewModel.notchModel.liveActivityContent?.id == "low" }
+        }
+        viewModel.restoreDismissedContent()
+        try? await Task.sleep(nanoseconds: 900_000_000)
+
+        XCTAssertEqual(viewModel.notchModel.liveActivityContent?.id, "high")
+        XCTAssertFalse(viewModel.canRestoreDismissedContent)
+    }
+
+    @MainActor
+    func testRestoreOrderFollowsDismissalsMadeWhileEventsWait() async {
+        let viewModel = NotchViewModel(
+            settings: TestNotchSettings(),
+            hideDelay: 0.01,
+            queueDelay: 0.15
+        )
+        TestLifetime.retain(viewModel)
+        let waitForVisible = { (id: String) in
+            await self.assertEventually {
+                await MainActor.run { viewModel.notchModel.liveActivityContent?.id == id }
+            }
+        }
+
+        for (id, priority) in [("low", 10), ("mid", 30), ("high", 50)] {
+            viewModel.send(.showLiveActivity(TestNotchContent(id: id, priority: priority)))
+        }
+        await waitForVisible("high")
+        viewModel.dismissActiveContent()
+        await waitForVisible("mid")
+        viewModel.dismissActiveContent()
+        await waitForVisible("low")
+        // Past the queued dismissal of "high", before that of "mid".
+        try? await Task.sleep(nanoseconds: 220_000_000)
+        viewModel.restoreDismissedContent()
+        try? await Task.sleep(nanoseconds: 700_000_000)
+
+        XCTAssertEqual(viewModel.notchModel.liveActivityContent?.id, "mid")
+        XCTAssertTrue(viewModel.canRestoreDismissedContent)
+    }
+
+    @MainActor
     func testRestoreDismissedContentBringsBackLastLiveActivity() async {
         let viewModel = NotchViewModel(
             settings: TestNotchSettings(),
@@ -2092,7 +2172,8 @@ final class NotchViewModelIntegrationTests: XCTestCase {
                         priority: 10,
                         collapsedWidthOffset: -40,
                         isExpandable: true,
-                        expandedWidthOffset: -30,
+                        // The island adds 40 pt to an expanded activity, so this stays narrower than the base.
+                        expandedWidthOffset: -60,
                         expandedHeightOffset: 60
                     )
                 )
