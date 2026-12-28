@@ -25,11 +25,38 @@ struct DownloadExpandedNotchView: View {
 }
 
 private struct DownloadExpandedNotchContentView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @Environment(\.locale) private var locale
 
     let download: DownloadModel
 
     var body: some View {
+        if isNotchless {
+            card
+        } else {
+            notchBody
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: locale.dn("notch.downloads.title", fallback: "Downloads"),
+            value: DownloadActivityFormat.percentLabel(download.progress),
+            valueColor: DownloadActivityFormat.tint
+        ) {
+            LiveActivityGlyph(systemName: DownloadActivityFormat.glyph, tint: DownloadActivityFormat.tint)
+        } content: {
+            LiveActivityCardBar(
+                progress: DownloadActivityFormat.clampedProgress(download.progress),
+                tint: DownloadActivityFormat.tint,
+                label: download.displayName,
+                detail: DownloadActivityFormat.sizeLabel(for: download, locale: locale) ?? "",
+                note: DownloadActivityFormat.timeLeft(for: download, locale: locale) ?? ""
+            )
+        }
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             LiveActivityGlyph(systemName: DownloadActivityFormat.glyph, tint: DownloadActivityFormat.tint)
         } trailingEar: {

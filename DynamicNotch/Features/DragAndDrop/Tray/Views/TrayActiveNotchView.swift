@@ -9,10 +9,11 @@ import SwiftUI
 
 struct TrayActiveNotchView: NotchCompactView {
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
+    @Environment(\.locale) private var locale
     @ObservedObject var fileTrayViewModel: FileTrayViewModel
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
 
     /// Same placement as the expanded ears: tray glyph left, item count right.
     var compactLeading: some View {
@@ -20,9 +21,14 @@ struct TrayActiveNotchView: NotchCompactView {
     }
 
     var compactTrailing: some View {
-        Text(verbatim: "\(fileTrayViewModel.count)")
-            .font(LiveActivityFont.ear)
-            .foregroundStyle(LiveActivityColor.secondary)
+        if isNotchlessScreen {
+            Text(verbatim: locale.dnFormat("notch.dragDrop.files", fallback: "%d files", fileTrayViewModel.count))
+                .foregroundStyle(LiveActivityColor.primary)
+        } else {
+            Text(verbatim: "\(fileTrayViewModel.count)")
+                .font(LiveActivityFont.ear)
+                .foregroundStyle(LiveActivityColor.secondary)
+        }
     }
 
     /// The bubble shows the live count, not a logo.

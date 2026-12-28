@@ -81,12 +81,21 @@ final class ExternalActivityNotchContentSizeTests: XCTestCase {
         XCTAssertEqual(alert.compactCornerRadius(baseRadius: 12).bottom, LiveActivityLayout.expandedBottomCornerRadius)
     }
 
-    func testNotchlessUsesTheDynamicIslandHelpers() throws {
+    func testIslandPillShowsOneValueAtTheDefaultWidth() throws {
+        let agent = try activity(["title": "Audit", "app": "com.apple.finder", "value": "124k", "progress": "0.62"])
+        let long = try activity(["title": "Capture", "icon": "iphone", "value": "Onboarding with a long flow name"])
+
+        XCTAssertEqual(agent.dynamicIslandSize(baseWidth: 78, baseHeight: 32), CGSize(width: 136, height: 32))
+        XCTAssertGreaterThan(long.dynamicIslandSize(baseWidth: 78, baseHeight: 32).width, 136)
+        XCTAssertEqual(ExternalActivityCompactMetrics.trailingPadding(for: agent.payload, pillHeight: 32), 12)
+    }
+
+    func testNotchlessUsesTheCardSize() throws {
         let content = try activity(["title": "x", "detail": "y", "progress": "0.5"])
 
         XCTAssertEqual(
-            content.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight).width,
-            LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: ExternalActivityBody(payload: content.payload, baseHeight: baseHeight).height).width
+            content.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight),
+            CGSize(width: 380, height: 106)
         )
         XCTAssertTrue(content.supportsMinimalPresentation)
     }

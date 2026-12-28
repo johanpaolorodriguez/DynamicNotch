@@ -19,7 +19,10 @@ struct ScreenshotNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
 
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.bodyHeight)
+        CGSize(
+            width: LiveActivityLayout.expandedWidth,
+            height: LiveActivityCardStyle.verticalPadding * 2 + ScreenshotNotchView.cardThumbnailHeight
+        )
     }
 
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {

@@ -1,11 +1,45 @@
 import SwiftUI
 
 struct ScreenRecordingExpandedNotchView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @ObservedObject var viewModel: ScreenRecordingViewModel
     @Environment(\.locale) private var locale
     @State private var isBlinking = false
 
     var body: some View {
+        Group {
+            if isNotchless {
+                card
+            } else {
+                notchBody
+            }
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) {
+                isBlinking = true
+            }
+        }
+        .onDisappear {
+            isBlinking = false
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: locale.dn("notch.screenRecording.title", fallback: "Screen Recording"),
+            value: viewModel.formattedDuration,
+            valueColor: .red
+        ) {
+            recordingDot
+        } control: {
+            Button(locale.dn("notch.timer.stop", fallback: "Stop")) {
+                viewModel.stopRecording()
+            }
+            .buttonStyle(LiveActivityCardPillStyle())
+        }
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             recordingDot
         } trailingEar: {
@@ -20,14 +54,6 @@ struct ScreenRecordingExpandedNotchView: View {
                 Spacer(minLength: 8)
                 stopButton
             }
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 1).repeatForever(autoreverses: true)) {
-                isBlinking = true
-            }
-        }
-        .onDisappear {
-            isBlinking = false
         }
     }
 

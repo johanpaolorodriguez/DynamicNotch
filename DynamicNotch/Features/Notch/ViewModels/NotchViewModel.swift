@@ -372,7 +372,7 @@ final class NotchViewModel: ObservableObject, NotchCommandDispatching {
         if screenMetrics.topInset == 0, settings.isNotchShapeOnNotchlessScreenEnabled {
             screenMetrics.topInset = 1
         }
-        islandTopOffset = settings.isIslandAtTopEdgeEnabled ? 1 : 9
+        islandTopOffset = settings.isIslandAtTopEdgeEnabled ? 2 : 9
 
         let calculated = geometryCoordinator.calculateGeometry(
             screenMetrics: screenMetrics,

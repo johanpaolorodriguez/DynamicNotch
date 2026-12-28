@@ -10,6 +10,10 @@ final class PowerService: ObservableObject {
     /// macOS's estimate of the time left on battery, in seconds; nil on AC or while it is still
     /// calculating (the first minute or so after unplugging).
     @Published private(set) var timeRemaining: TimeInterval?
+    /// macOS's estimate of the time until full, in seconds; nil off AC or while it is still calculating.
+    @Published private(set) var timeToFull: TimeInterval?
+    /// The connected adapter's rated power, when it reports one.
+    @Published private(set) var adapterWatts: Int?
     
     private var runLoopSource: CFRunLoopSource?
     private let startMonitoring: Bool
@@ -39,6 +43,7 @@ final class PowerService: ObservableObject {
         var acPower = false
         var levelPercent: Int = 0
         var charging: Bool = false
+        var minutesToFull = 0
         
         for ps in sources {
             if let desc = IOPSGetPowerSourceDescription(snapshot, ps).takeUnretainedValue() as? [String: Any] {
@@ -52,6 +57,7 @@ final class PowerService: ObservableObject {
                 if let ch = desc[kIOPSIsChargingKey as String] as? Bool {
                     charging = ch
                 }
+                minutesToFull = desc[kIOPSTimeToFullChargeKey as String] as? Int ?? 0
                 if let transport = desc[kIOPSTransportTypeKey as String] as? String, transport == kIOPSInternalType {
                     break
                 }
@@ -62,6 +68,9 @@ final class PowerService: ObservableObject {
         self.isCharging = charging
         let estimate = IOPSGetTimeRemainingEstimate()
         self.timeRemaining = (!acPower && estimate > 0) ? estimate : nil
+        self.timeToFull = (acPower && charging && minutesToFull > 0) ? TimeInterval(minutesToFull * 60) : nil
+        let adapter = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any]
+        self.adapterWatts = (adapter?[kIOPSPowerAdapterWattsKey as String] as? Int).flatMap { $0 > 0 ? $0 : nil }
         powerStateChangeHandler?(self.onACPower, self.batteryLevel)
     }
     

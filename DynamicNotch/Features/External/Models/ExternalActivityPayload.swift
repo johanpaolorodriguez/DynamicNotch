@@ -29,7 +29,8 @@ struct ExternalActivityPayload: Equatable {
     var detail: String = ""
     /// SF Symbol name for the leading ear (bare, in `tint`).
     var icon: String = ""
-    /// An app (bundle id, name or path) whose icon is the leading ear, bare, in place of `icon`.
+    /// An app (bundle id, name or path) whose icon is the leading ear, bare, in place of `icon`. Also takes
+    /// the path of an image file, drawn as it is (an agent's mark).
     var app: String = ""
     var tint: Color = .white
     /// 0...1: a ring in the compact side and bubble, and a bar in the body when there are no `items`.

@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct LowPowerNotchView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @Environment(\.locale) private var locale
     @ObservedObject var powerService: PowerService
 
@@ -21,9 +22,28 @@ struct LowPowerNotchView: View {
                     batteryLevel: powerService.batteryLevel,
                     tint: batteryColor
                 )
+            } else if isNotchless {
+                card
             } else {
                 detailStyle
             }
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: locale.dn("notch.battery.detail.lowTitle", fallback: "Battery Low"),
+            value: "\(powerService.batteryLevel)%",
+            valueColor: batteryColor
+        ) {
+            LiveActivityGlyph(systemName: "battery.25", tint: batteryColor, size: 13)
+        } content: {
+            LiveActivityCardBar(
+                progress: Double(powerService.batteryLevel) / 100,
+                tint: batteryColor,
+                label: statusLine,
+                note: ""
+            )
         }
     }
 

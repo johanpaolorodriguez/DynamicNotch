@@ -47,7 +47,7 @@ struct BluetoothConnectedNotchContent: NotchContentProtocol, DynamicIslandCustom
         case .compact:
             return LiveActivityLayout.compactDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight)
         case .detailed:
-            return LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.detailedBodyHeight)
+            return LiveActivityCardStyle.size(bodyHeight: LiveActivityCardStyle.barHeight)
         }
     }
 

@@ -8,10 +8,35 @@
 import SwiftUI
 
 struct SoftwareUpdateExpandedNotchView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @Environment(\.locale) private var locale
     @ObservedObject private var updater = SparkleUpdater.shared
 
     var body: some View {
+        if isNotchless {
+            card
+        } else {
+            notchBody
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: "DynamicNotch",
+            value: updater.latestVersionString,
+            valueColor: SoftwareUpdateMark.tint,
+            detail: locale.dnFormat("notch.softwareUpdate.installed", fallback: "Installed %@", installedVersion)
+        ) {
+            LiveActivityGlyph(systemName: SoftwareUpdateMark.symbol, tint: LiveActivityCardStyle.text)
+        } control: {
+            Button(locale.dn("notch.softwareUpdate.install", fallback: "Install")) {
+                updater.openDownloadPage()
+            }
+            .buttonStyle(LiveActivityCardPillStyle())
+        }
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             mark
         } content: {
@@ -21,6 +46,10 @@ struct SoftwareUpdateExpandedNotchView: View {
                 installButton
             }
         }
+    }
+
+    private var installedVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
     }
 
     /// The bare mark, no container: HIG asks for a logo mark, not the whole app icon.

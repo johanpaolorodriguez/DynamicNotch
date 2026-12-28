@@ -36,7 +36,7 @@ struct SoftwareUpdateNotchContent: NotchContentProtocol, DynamicIslandCustomizab
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
+        LiveActivityCardStyle.size(hasDetail: true, hasPill: true)
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {

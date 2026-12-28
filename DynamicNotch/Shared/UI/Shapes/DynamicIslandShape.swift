@@ -21,7 +21,14 @@ struct DynamicIslandShape: Shape {
         guard insetRect.width > 0, insetRect.height > 0 else { return path }
         let maxRadius = min(insetRect.width, insetRect.height) * 0.5
         let clampedRadius = max(0, min(cornerRadius, maxRadius))
-        path.addRoundedRect(in: insetRect, cornerSize: CGSize(width: clampedRadius, height: clampedRadius))
+        // Continuous corners need more room than the radius. Just short of a full pill (one-line cards)
+        // they overlap and leave a notch in the sides, so those use circular corners.
+        let isNearPill = clampedRadius < maxRadius && clampedRadius > maxRadius * 0.8
+        path.addRoundedRect(
+            in: insetRect,
+            cornerSize: CGSize(width: clampedRadius, height: clampedRadius),
+            style: isNearPill ? .circular : .continuous
+        )
         return path
     }
 }

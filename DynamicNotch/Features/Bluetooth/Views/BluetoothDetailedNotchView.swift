@@ -11,12 +11,55 @@ import SwiftUI
 /// lowest level in the right ear, the name under it, and a ring per part the device reports
 /// (left, right, case). With no per-part data, one ring carries the aggregate level.
 struct BluetoothDetailedNotchView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @Environment(\.locale) var locale
 
     @ObservedObject var bluetoothViewModel: BluetoothViewModel
     @ObservedObject var settings: ConnectivitySettingsStore
 
     var body: some View {
+        if isNotchless {
+            card
+        } else {
+            notchBody
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: bluetoothViewModel.deviceName,
+            value: bluetoothViewModel.lowestBatteryLevel.map { "\(max(0, min(100, $0)))%" }
+                ?? locale.dn("notch.bluetooth.connected", fallback: "Connected"),
+            valueColor: bluetoothViewModel.lowestBatteryLevel.map(BluetoothBatteryTint.color(for:))
+                ?? LiveActivityCardStyle.secondary
+        ) {
+            LiveActivityGlyph(systemName: bluetoothViewModel.deviceType.sfSymbol, tint: LiveActivityCardStyle.text, size: 15)
+        } content: {
+            HStack(spacing: LiveActivityCardStyle.tileSpacing) {
+                if let parts = bluetoothViewModel.batteryParts, !parts.reported.isEmpty {
+                    ForEach(parts.reported) { entry in
+                        batteryBar(label: label(for: entry.part), level: entry.level)
+                    }
+                } else {
+                    batteryBar(
+                        label: locale.dn("notch.bluetooth.battery", fallback: "Battery"),
+                        level: bluetoothViewModel.batteryLevel
+                    )
+                }
+            }
+        }
+    }
+
+    private func batteryBar(label: String, level: Int?) -> some View {
+        LiveActivityCardBar(
+            progress: Double(level ?? 0) / 100,
+            tint: level.map(BluetoothBatteryTint.color(for:)) ?? .clear,
+            label: label,
+            value: level == nil ? "---" : nil
+        )
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             LiveActivityGlyph(systemName: bluetoothViewModel.deviceType.sfSymbol, tint: LiveActivityColor.primary)
         } trailingEar: {

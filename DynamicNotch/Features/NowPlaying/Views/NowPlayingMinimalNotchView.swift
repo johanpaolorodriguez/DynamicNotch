@@ -26,16 +26,20 @@ struct NowPlayingMinimalNotchView: NotchCompactView {
         )
     }
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+
+    private var artworkSize: CGFloat {
+        isNotchlessScreen ? LiveActivityLayout.Island.markSize : LiveActivityLayout.earArtworkSize
+    }
 
     /// Artwork in the left ear, the same placement as the expanded view.
     var compactLeading: some View {
         ArtworkView(
             nowPlayingViewModel: nowPlayingViewModel,
-            width: LiveActivityLayout.earArtworkSize,
-            height: LiveActivityLayout.earArtworkSize,
-            cornerRadius: 6,
+            width: artworkSize,
+            height: artworkSize,
+            cornerRadius: isNotchlessScreen ? 5 : 6,
             usesFlipAnimation: true
         )
     }
@@ -75,9 +79,13 @@ struct NowPlayingMinimalNotchView: NotchCompactView {
 
     private var islandColor: NSColor { nowPlayingViewModel.artworkPalette.islandSpectrumColor }
 
+    private var isSpectrumMoving: Bool {
+        resolvedSnapshot.isPlaying || nowPlayingViewModel.isPausedSourceAudible
+    }
+
     @ViewBuilder
     private var islandSpectrum: some View {
-        if resolvedSnapshot.isPlaying {
+        if isSpectrumMoving {
             LightweightNowPlayingEqualizerView(
                 isPlaying: true,
                 colors: [islandColor],
@@ -103,7 +111,7 @@ struct NowPlayingMinimalNotchView: NotchCompactView {
 
     private func spectrum(barHeight: CGFloat, barWidth: CGFloat) -> some View {
         LightweightNowPlayingEqualizerView(
-            isPlaying: resolvedSnapshot.isPlaying,
+            isPlaying: isSpectrumMoving,
             colors: [
                 nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
                 nowPlayingViewModel.artworkPalette.equalizerBaseColor

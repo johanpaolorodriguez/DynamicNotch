@@ -9,8 +9,8 @@ struct VpnActiveNotchView: NotchCompactView {
     @Environment(\.isNotchlessScreen) var isNotchlessScreen
     @ObservedObject var vpnViewModel: VpnViewModel
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 5 : 12 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 7 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 12 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
 
     var compactLeading: some View {
         if let bandleVpn = vpnViewModel.vpnBundleID, let nsImage = getAppIcon(for: bandleVpn) {

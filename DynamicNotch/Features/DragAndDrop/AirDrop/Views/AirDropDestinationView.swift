@@ -18,6 +18,7 @@ struct DragAndDropDestinationView: NSViewRepresentable {
     var horizontalInset: CGFloat = LiveActivityLayout.horizontalPadding(isNotchless: false)
     /// Matches the drop frame's bottom padding.
     var bottomInset: CGFloat = LiveActivityLayout.bottomPadding
+    var tileHeight: CGFloat = DragAndDropDropGeometry.tileHeight(isNotchless: false)
     let onDropPasteboard: (DragAndDropTarget, NSPasteboard) -> Bool
 
     func makeNSView(context: Context) -> DragAndDropView {
@@ -25,6 +26,7 @@ struct DragAndDropDestinationView: NSViewRepresentable {
         view.mode = mode
         view.horizontalInset = horizontalInset
         view.bottomInset = bottomInset
+        view.tileHeight = tileHeight
         view.onTargetedChange = { isTargeted in
             DispatchQueue.main.async {
                 self.isTargeted = isTargeted
@@ -43,6 +45,7 @@ struct DragAndDropDestinationView: NSViewRepresentable {
         nsView.mode = mode
         nsView.horizontalInset = horizontalInset
         nsView.bottomInset = bottomInset
+        nsView.tileHeight = tileHeight
         nsView.onTargetedChange = { isTargeted in
             DispatchQueue.main.async {
                 self.isTargeted = isTargeted
@@ -62,6 +65,7 @@ final class DragAndDropView: NSView {
     var mode: DragAndDropActivityMode = .airDrop
     var horizontalInset: CGFloat = 22
     var bottomInset: CGFloat = 16
+    var tileHeight: CGFloat = 72
     var onTargetedChange: (Bool) -> Void = { _ in }
     var onTargetedDropTargetChange: (DragAndDropTarget?) -> Void = { _ in }
     var onDropPasteboard: (DragAndDropTarget, NSPasteboard) -> Bool = { _, _ in false }
@@ -257,7 +261,7 @@ final class DragAndDropView: NSView {
     /// The tile band: bottom-anchored at the frame's bottom padding, `tileHeight` tall, inset like the SwiftUI body.
     private var outerDropZoneRect: NSRect {
         let width = max(bounds.width - (horizontalInset * 2), 0)
-        let height = min(DragAndDropDropGeometry.tileHeight, bounds.height)
+        let height = min(tileHeight, bounds.height)
 
         return NSRect(
             x: horizontalInset,

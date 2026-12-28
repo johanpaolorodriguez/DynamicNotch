@@ -14,8 +14,8 @@ struct ScreenRecordingView: NotchCompactView {
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @State private var isBlinking = false
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
 
     /// The blinking dot in the left ear.
     var compactLeading: some View {
@@ -29,7 +29,7 @@ struct ScreenRecordingView: NotchCompactView {
     var compactTrailing: some View {
         if style == .detailed {
             Text(viewModel.formattedDuration)
-                .font(LiveActivityFont.ear)
+                .font(LiveActivityFont.compactValue(isNotchless: isNotchlessScreen))
                 .foregroundStyle(.red)
         }
     }

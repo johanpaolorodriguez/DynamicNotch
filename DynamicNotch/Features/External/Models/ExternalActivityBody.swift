@@ -2,7 +2,7 @@
 //  ExternalActivityBody.swift
 //  DynamicNotch
 //
-//  What an external activity draws under its ear row: which rows, whether the progress bar shows,
+//  What an external activity draws under its ear row on the hardware notch: which rows, whether the progress bar shows,
 //  and the body height. The notch content (its size) and the view (its rows) both read this, so
 //  they agree, and the expanded island never passes the 160 pt HIG cap.
 //
@@ -81,40 +81,11 @@ struct ExternalActivityBody: Equatable {
     /// Height of the body under the ear row.
     let height: CGFloat
 
-    /// The floating island (screens without a notch) has no height cap: every running row is listed,
-    /// and the bar stays above the rows. With an app icon it uses Apple's Music arrangement, where the
-    /// title sits in the tile row and the body is only the bar and rows.
-    init(payload: ExternalActivityPayload, baseHeight: CGFloat, isIsland: Bool = false) {
-        let usesTile = isIsland && Self.usesIslandTile(payload)
-        let titleHeight = usesTile ? 0 : (payload.detail.isEmpty ? Self.singleTitleHeight : Self.titleBlockHeight)
-
-        var lines = payload.items
-            .filter { $0.status == .running }
-            .map(Row.init(item:))
-        let finished = payload.items.filter { $0.status != .running }
-        if payload.satellites.isEmpty, !finished.isEmpty {
-            lines.append(Row.folded(finished))
-        }
-        let rows = isIsland
-            ? lines
-            : Array(lines.prefix(Self.maxRows(baseHeight: baseHeight, titleHeight: titleHeight)))
+    init(payload: ExternalActivityPayload, baseHeight: CGFloat) {
+        let titleHeight = payload.detail.isEmpty ? Self.singleTitleHeight : Self.titleBlockHeight
+        let rows = Array(Self.allRows(for: payload).prefix(Self.maxRows(baseHeight: baseHeight, titleHeight: titleHeight)))
 
         self.rows = rows
-        self.usesTile = usesTile
-
-        if isIsland {
-            self.showsBar = payload.progress != nil
-            var height = titleHeight
-            if showsBar {
-                height += (height > 0 ? Self.barTopSpacing : 0) + Self.islandBarHeight
-            }
-            if !rows.isEmpty {
-                height += (height > 0 ? Self.islandRowsTopSpacing : 0) + Self.islandRowsHeight(count: rows.count)
-            }
-            self.height = height
-            return
-        }
-
         self.showsBar = payload.progress != nil && payload.items.isEmpty
 
         var height = titleHeight
@@ -126,23 +97,16 @@ struct ExternalActivityBody: Equatable {
         self.height = height
     }
 
-    /// Island only: the app icon takes the 48 pt tile, with the title and subtitle beside it.
-    let usesTile: Bool
-
-    static let islandBarHeight: CGFloat = 8
-    /// Island rows (Agents · Apple spacing): 18 pt under the bar, 22 pt each, 8 pt apart.
-    static let islandRowsTopSpacing: CGFloat = 18
-    static let islandRowHeight: CGFloat = 22
-    static let islandRowSpacing: CGFloat = 8
-
-    static func islandRowsHeight(count: Int) -> CGFloat {
-        guard count > 0 else { return 0 }
-        return CGFloat(count) * islandRowHeight + CGFloat(count - 1) * islandRowSpacing
-    }
-
-    /// An app icon gets the tile; an SF Symbol stays a glyph in the header row.
-    static func usesIslandTile(_ payload: ExternalActivityPayload) -> Bool {
-        !payload.app.isEmpty
+    /// Every row the activity has, before the notch's height cap.
+    static func allRows(for payload: ExternalActivityPayload) -> [Row] {
+        var rows = payload.items
+            .filter { $0.status == .running }
+            .map(Row.init(item:))
+        let finished = payload.items.filter { $0.status != .running }
+        if payload.satellites.isEmpty, !finished.isEmpty {
+            rows.append(Row.folded(finished))
+        }
+        return rows
     }
 
     /// Rows that fit under the 160 pt cap, given the camera band height.

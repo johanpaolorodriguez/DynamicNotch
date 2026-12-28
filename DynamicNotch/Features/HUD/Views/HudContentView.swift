@@ -30,7 +30,9 @@ struct HudContentView: View {
             )
         case .expanded:
             HudExpandedContentView(
+                kind: kind,
                 image: image,
+                title: text,
                 level: level,
                 indicatorTintStyle: indicatorTintStyle,
                 showsIndicatorGlow: showsIndicatorGlow

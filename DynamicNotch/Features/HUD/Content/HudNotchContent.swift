@@ -113,11 +113,7 @@ struct HudNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         case .standard:
             return .init(width: baseWidth + standardDynamicIslandWidthOffset, height: baseHeight)
         case .expanded:
-            return LiveActivityLayout.expandedDynamicIslandSize(
-                baseWidth: baseWidth,
-                baseHeight: baseHeight,
-                bodyHeight: Self.expandedStyleBodyHeight
-            )
+            return LiveActivityCardStyle.size(bodyHeight: LiveActivityCardStyle.barHeight)
         }
     }
 
@@ -132,11 +128,7 @@ struct HudNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
         guard presentsOutputChange else { return dynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight) }
-        return LiveActivityLayout.expandedDynamicIslandSize(
-            baseWidth: baseWidth,
-            baseHeight: baseHeight,
-            bodyHeight: Self.outputChangeBodyHeight
-        )
+        return LiveActivityCardStyle.size(bodyHeight: LiveActivityCardStyle.barHeight)
     }
 
     @MainActor

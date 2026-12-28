@@ -8,26 +8,47 @@ import SwiftUI
 /// Expanded transfer on the shared frame: the glyph in the left ear, the percentage (or outcome) in the
 /// right ear, the file name and status under it, and a progress bar. No buttons.
 struct AirDropExpandedActiveNotchView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @ObservedObject var airDropViewModel: AirDropNotchViewModel
     @Environment(\.locale) private var locale
 
     var body: some View {
         if let transfer = airDropViewModel.activeTransfer {
-            LiveActivityExpandedLayout {
-                DragAndDropTarget.airDrop.earGlyph
-            } trailingEar: {
-                trailingValue(for: transfer)
-            } content: {
-                VStack(alignment: .leading, spacing: 8) {
-                    LiveActivityTitleStack(
-                        title: transfer.fileName,
-                        subtitle: statusText(for: transfer)
-                    )
-                    LiveActivityProgressBar(
+            if isNotchless {
+                LiveActivityCard(
+                    title: DragAndDropTarget.airDrop.earTitle(locale: locale),
+                    value: statusText(for: transfer),
+                    valueColor: transfer.status.isFailed ? LiveActivityCardStyle.warning : LiveActivityCardStyle.secondary
+                ) {
+                    DragAndDropTarget.airDrop.earGlyph
+                } content: {
+                    LiveActivityCardBar(
                         progress: transfer.status == .completed ? 1 : transfer.progress,
-                        tint: statusColor(for: transfer)
+                        tint: statusColor(for: transfer),
+                        label: transfer.fileName
                     )
                 }
+            } else {
+                notchBody(for: transfer)
+            }
+        }
+    }
+
+    private func notchBody(for transfer: AirDropTransferInfo) -> some View {
+        LiveActivityExpandedLayout {
+            DragAndDropTarget.airDrop.earGlyph
+        } trailingEar: {
+            trailingValue(for: transfer)
+        } content: {
+            VStack(alignment: .leading, spacing: 8) {
+                LiveActivityTitleStack(
+                    title: transfer.fileName,
+                    subtitle: statusText(for: transfer)
+                )
+                LiveActivityProgressBar(
+                    progress: transfer.status == .completed ? 1 : transfer.progress,
+                    tint: statusColor(for: transfer)
+                )
             }
         }
     }

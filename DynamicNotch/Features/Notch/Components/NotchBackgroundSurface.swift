@@ -15,7 +15,7 @@ struct NotchBackgroundSurface: View {
         if isDynamicIsland {
             let shape = DynamicIslandShape(cornerRadius: dynamicIslandCornerRadius)
             shape
-                .fill(.black)
+                .fill(LiveActivityCardStyle.surface)
                 .contentShape(shape)
                 .overlay {
                     shape.stroke(strokeColor, lineWidth: strokeWidth)

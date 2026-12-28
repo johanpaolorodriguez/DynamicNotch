@@ -23,8 +23,8 @@ struct FocusStatusNotchView: NotchCompactView {
         return "moon.fill"
     }
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 5 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 7 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
 
     var compactLeading: some View {
         Image(systemName: resolvedIcon)
@@ -34,8 +34,8 @@ struct FocusStatusNotchView: NotchCompactView {
     var compactTrailing: some View {
         if style == .standard {
             Text(verbatim: title)
-                .font(.system(size: isNotchlessScreen ? 13 : 14))
-                .padding(.bottom, isNotchlessScreen ? 2 : 0)
+                .font(isNotchlessScreen ? LiveActivityFont.pill : .system(size: 14))
+                .lineLimit(1)
         }
     }
 

@@ -35,8 +35,8 @@ struct HotspotActiveNotchView: NotchCompactView {
         return .green
     }
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 5 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 7 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
 
     var compactLeading: some View {
         Image(systemName: "personalhotspot")
@@ -65,6 +65,6 @@ struct HotspotActiveNotchView: NotchCompactView {
 
     var body: some View {
         compactBody
-            .font(.system(size: isNotchlessScreen ? 13 : 14))
+            .font(isNotchlessScreen ? LiveActivityFont.pill : .system(size: 14))
     }
 }

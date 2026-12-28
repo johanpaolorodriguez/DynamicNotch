@@ -10,10 +10,57 @@ import QuickLookUI
 internal import AppKit
 
 struct TrayExpandedActiveNotchView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
+    @Environment(\.locale) private var locale
     @ObservedObject var fileTrayViewModel: FileTrayViewModel
     @ObservedObject var mediaSettings: MediaAndFilesSettingsStore
     
     var body: some View {
+        if isNotchless {
+            card
+        } else {
+            notchBody
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: DragAndDropTarget.tray.earTitle(locale: locale),
+            value: locale.dnFormat("notch.dragDrop.files", fallback: "%d files", fileTrayViewModel.count),
+            valueColor: LiveActivityColor.primary
+        ) {
+            LiveActivityGlyph(systemName: "tray", tint: LiveActivityCardStyle.text)
+        } content: {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: LiveActivityCardStyle.tileSpacing) {
+                    trayItemViews
+                    if fileTrayViewModel.count < 4 {
+                        dropHint
+                    }
+                }
+            }
+            .frame(height: LiveActivityCardStyle.tileHeight)
+        }
+    }
+
+    /// Shows that more files can be dropped; the drop itself is handled by the island's drop view.
+    private var dropHint: some View {
+        RoundedRectangle(cornerRadius: LiveActivityCardStyle.innerCornerRadius, style: .continuous)
+            .strokeBorder(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            .overlay {
+                VStack(spacing: 6) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 14))
+                        .frame(height: 18)
+                    Text(locale.dn("notch.dragDrop.drop", fallback: "Drop"))
+                        .font(.system(size: 12))
+                }
+                .foregroundStyle(LiveActivityCardStyle.secondary)
+            }
+            .frame(width: TrayExpandedItemView.cardWidth, height: LiveActivityCardStyle.tileHeight)
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             LiveActivityGlyph(systemName: "tray.full.fill", tint: LiveActivityColor.primary)
         } trailingEar: {
@@ -66,6 +113,10 @@ struct TrayExpandedActiveNotchView: View {
 }
 
 private struct TrayExpandedItemView: View {
+    /// Four tiles fill the card.
+    static let cardWidth: CGFloat = 78.5
+
+    @Environment(\.isNotchlessScreen) private var isNotchless
     let item: FileTrayItem
     let isSelected: Bool
     let draggedItems: () -> [FileTrayItem]
@@ -76,27 +127,12 @@ private struct TrayExpandedItemView: View {
     @State private var isPressed = false
     
     var body: some View {
-        VStack(spacing: 7) {
-            Image(nsImage: item.icon)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 42, height: 42)
-                .padding(.top, 4)
-                .frame(width: 55, height: 47)
-            
-            Text(item.displayName)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.86))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(width: 72, height: 28)
-        }
-        .frame(width: 80, height: 94)
+        tile
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(isSelected ? Color.accentColor.opacity(0.4) : .white.opacity(0.1))
+            tileShape
+                .fill(isSelected ? Color.accentColor.opacity(0.4) : isNotchless ? LiveActivityCardStyle.fill : .white.opacity(0.1))
         )
-        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(tileShape)
         .overlay {
             TrayExpandedItemDragView(
                 draggedItems: draggedItems,
@@ -121,6 +157,46 @@ private struct TrayExpandedItemView: View {
         .scaleEffect(isPressed ? 0.9 : 1)
         .animation(.spring(response: 0.22, dampingFraction: 0.58), value: isPressed)
         .help(item.url.path)
+    }
+
+    private var tileShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: isNotchless ? LiveActivityCardStyle.innerCornerRadius : 16, style: .continuous)
+    }
+
+    @ViewBuilder
+    private var tile: some View {
+        if isNotchless {
+            VStack(spacing: 6) {
+                Image(nsImage: item.icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                Text(item.displayName)
+                    .font(.system(size: 12))
+                    .foregroundStyle(LiveActivityCardStyle.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .padding(.horizontal, 6)
+            }
+            .frame(width: Self.cardWidth, height: LiveActivityCardStyle.tileHeight)
+        } else {
+            VStack(spacing: 7) {
+                Image(nsImage: item.icon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 42, height: 42)
+                    .padding(.top, 4)
+                    .frame(width: 55, height: 47)
+
+                Text(item.displayName)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.86))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 72, height: 28)
+            }
+            .frame(width: 80, height: 94)
+        }
     }
 }
 

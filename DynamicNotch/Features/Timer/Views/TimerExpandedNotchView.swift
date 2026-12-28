@@ -1,6 +1,10 @@
 import SwiftUI
 
 struct TimerExpandedNotchView: View {
+    /// The digits and round buttons on the island card, and their gap to the header.
+    static let cardRowHeight: CGFloat = 48
+    static let cardSpacing: CGFloat = 8
+
     let source: TimerSource
     
     init(source: TimerSource) {
@@ -25,6 +29,7 @@ struct TimerExpandedNotchView: View {
 }
 
 private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     let source: TimerSource
     
     @Environment(\.locale) private var locale
@@ -36,10 +41,38 @@ private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
     }
     
     var body: some View {
+        if isNotchless {
+            card
+        } else {
+            notchBody
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: locale.dn("notch.timer.title", fallback: "Timer"),
+            value: endsAtText,
+            bodySpacing: TimerExpandedNotchView.cardSpacing
+        ) {
+            LiveActivityGlyph(systemName: "timer", tint: .orange)
+        } content: {
+            HStack(alignment: .center) {
+                countdown
+                Spacer(minLength: 8)
+                controls
+            }
+            .frame(height: TimerExpandedNotchView.cardRowHeight)
+        }
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             LiveActivityGlyph(systemName: "timer", tint: .orange)
         } trailingEar: {
-            endsAtLabel
+            if let endsAtText {
+                Text(verbatim: endsAtText)
+                    .foregroundStyle(LiveActivityColor.secondary)
+            }
         } content: {
             HStack(alignment: .center) {
                 countdown
@@ -50,15 +83,12 @@ private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
     }
 
     /// "Ends 15:44" while running, "Paused" while paused.
-    @ViewBuilder
-    private var endsAtLabel: some View {
+    private var endsAtText: String? {
         if source.isPaused {
-            Text(locale.dn("notch.timer.paused", fallback: "Paused"))
-                .foregroundStyle(LiveActivityColor.secondary)
-        } else if let endDate = source.countdownEndDate {
-            Text(verbatim: "\(locale.dn("notch.timer.ends", fallback: "Ends")) \(endDate.formatted(date: .omitted, time: .shortened))")
-                .foregroundStyle(LiveActivityColor.secondary)
+            return locale.dn("notch.timer.paused", fallback: "Paused")
         }
+        guard let endDate = source.countdownEndDate else { return nil }
+        return "\(locale.dn("notch.timer.ends", fallback: "Ends")) \(endDate.formatted(date: .omitted, time: .shortened))"
     }
 
     @ViewBuilder
@@ -81,7 +111,7 @@ private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
             } label: {
                 Image(systemName: pauseButtonSymbol)
             }
-            .buttonStyle(LiveActivityRoundButtonStyle(tint: .orange))
+            .buttonStyle(LiveActivityRoundButtonStyle(tint: isNotchless ? LiveActivityCardStyle.text : .orange, fillOpacity: buttonFillOpacity))
             .disabled(isControlActionRunning)
 
             Button {
@@ -89,10 +119,13 @@ private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
             } label: {
                 Image(systemName: "xmark")
             }
-            .buttonStyle(LiveActivityRoundButtonStyle(tint: .white))
+            .buttonStyle(LiveActivityRoundButtonStyle(tint: isNotchless ? LiveActivityCardStyle.text : .white, fillOpacity: buttonFillOpacity))
             .disabled(isControlActionRunning)
         }
     }
+
+    /// Grey on the card, so orange is left for the glyph and the time.
+    private var buttonFillOpacity: Double { isNotchless ? 0.13 : 0.22 }
 
     private func runControlAction(_ action: @escaping @MainActor () async -> Void) {
         guard !isControlActionRunning else { return }
@@ -109,11 +142,13 @@ private struct TimerExpandedNotchViewInternal<VM: ObservableObject>: View {
         return TimerCountdownSchedule.start(endDate: endDate.addingTimeInterval(-source.countdownFlipOffset), now: now)
     }
     
+    private var digitWeight: Font.Weight { isNotchless ? .semibold : .medium }
+
     private func countdownText(seconds: Int) -> some View {
         let hours = seconds / 3600
         
         return Text(formattedDuration(seconds))
-            .font(hours > 0 ? .system(size: 34, weight: .medium).monospacedDigit() : LiveActivityFont.hero)
+            .font(hours > 0 ? .system(size: 34, weight: digitWeight).monospacedDigit() : .system(size: 44, weight: digitWeight).monospacedDigit())
             .monospacedDigit()
             .foregroundStyle(Color.orange)
             .contentTransition(.numericText(countsDown: false))

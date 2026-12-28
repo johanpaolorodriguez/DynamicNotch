@@ -9,6 +9,11 @@ enum AirDropTransferStatus: Equatable {
     case transferring
     case completed
     case failed(String)
+
+    var isFailed: Bool {
+        if case .failed = self { return true }
+        return false
+    }
 }
 
 struct AirDropTransferInfo: Equatable, Identifiable {

@@ -9,7 +9,7 @@ import SwiftUI
 /// A live activity sent in from outside, on the shared live activity frame. Compact: the mark left of the
 /// camera, the live value (or sub-task dots, or a progress ring) right of it. Expanded: the ear row, then
 /// title, subtitle, and rows or a progress bar; the height follows the body, up to 160 pt under a
-/// notch. The floating island has no cap, and with an app icon uses Apple's Music arrangement.
+/// notch. The floating island draws an `ExternalActivityCard` instead, with no cap.
 struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     let payload: ExternalActivityPayload
 
@@ -47,7 +47,7 @@ struct ExternalActivityNotchContent: NotchContentProtocol, DynamicIslandCustomiz
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        ExternalActivityBody.islandSize(payload: payload, baseWidth: baseWidth, baseHeight: baseHeight)
+        ExternalActivityCard(payload: payload).size
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
@@ -91,7 +91,7 @@ struct ExternalAlertNotchContent: NotchContentProtocol, DynamicIslandCustomizabl
     }
 
     func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        ExternalActivityBody.islandSize(payload: payload, baseWidth: baseWidth, baseHeight: baseHeight)
+        ExternalActivityCard(payload: payload).size
     }
 
     func compactCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {
@@ -108,58 +108,42 @@ struct ExternalAlertNotchContent: NotchContentProtocol, DynamicIslandCustomizabl
     }
 }
 
-extension ExternalActivityBody {
-    /// Expanded size on the floating island: the tile row, or the header row, over the body.
-    static func islandSize(payload: ExternalActivityPayload, baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        let body = ExternalActivityBody(payload: payload, baseHeight: baseHeight, isIsland: true)
-        if body.usesTile {
-            return LiveActivityLayout.expandedDynamicIslandTileSize(bodyHeight: body.height)
-        }
-        return LiveActivityLayout.expandedDynamicIslandSize(
-            baseWidth: baseWidth,
-            baseHeight: baseHeight,
-            bodyHeight: body.height
-        )
-    }
-}
-
-/// Width of the compact pill on the floating island, measured from what it shows: the mark and the
-/// compact value on the left, the value and the progress ring on the right. Sizes are the app's
-/// defaults (Agents · Apple spacing on the board): a 22 pt icon, 14 pt semibold text, a 20 pt ring.
-/// The pill is at least the default compact width; this only widens it for long values.
+/// The compact pill on the floating island: the mark on the left and one value on the right (or the
+/// progress ring or sub-task dots when there is no value). The pill is at least the default compact
+/// width; this only widens it for long values.
 enum ExternalActivityCompactMetrics {
-    static let markSize: CGFloat = LiveActivityLayout.earArtworkSize
-    static let fontSize: CGFloat = 14
     static let ringSize: CGFloat = 20
     static let ringLineWidth: CGFloat = 2.6
     static let itemSpacing: CGFloat = 6
     static let sideGap: CGFloat = 20
 
+    /// The one value the pill shows.
+    static func islandValue(for payload: ExternalActivityPayload) -> String {
+        payload.compactValue.isEmpty ? payload.value : payload.compactValue
+    }
+
+    /// Measures `LiveActivityFont.pill`.
     static func textWidth(_ text: String) -> CGFloat {
         guard !text.isEmpty else { return 0 }
-        let font = NSFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .semibold)
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 14, weight: .medium)
         return ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
     }
 
     /// A ring at the end sits concentric with the pill's rounded end: the same inset on the right as
-    /// above and below it (5.5 pt in a 31 pt pill), like the ring in the bubble. Text ends keep 9 pt.
+    /// above and below it.
     static func trailingPadding(for payload: ExternalActivityPayload, pillHeight: CGFloat) -> CGFloat {
-        guard payload.progress != nil, pillHeight > ringSize else {
+        guard islandValue(for: payload).isEmpty, payload.progress != nil, pillHeight > ringSize else {
             return LiveActivityLayout.Island.compactTrailingPadding
         }
         return (pillHeight - ringSize) / 2
     }
 
     static func islandWidth(for payload: ExternalActivityPayload, pillHeight: CGFloat) -> CGFloat {
-        var leading: CGFloat = (payload.app.isEmpty && payload.icon.isEmpty) ? 0 : markSize
-        if !payload.compactValue.isEmpty {
-            leading += (leading > 0 ? itemSpacing : 0) + textWidth(payload.compactValue)
-        }
-        var trailing = textWidth(payload.value)
-        if payload.progress != nil {
-            trailing += (trailing > 0 ? itemSpacing : 0) + ringSize
-        }
-        if trailing == 0, !payload.satellites.isEmpty {
+        let leading: CGFloat = (payload.app.isEmpty && payload.icon.isEmpty) ? 0 : LiveActivityLayout.Island.markSize
+        var trailing = textWidth(islandValue(for: payload))
+        if trailing == 0, payload.progress != nil {
+            trailing = ringSize
+        } else if trailing == 0, !payload.satellites.isEmpty {
             // Dots (5 pt, 3 pt apart) and the running count.
             let dots = CGFloat(min(payload.satellites.count, ExternalSatelliteSummary.maxDots))
             trailing = dots * 5 + max(0, dots - 1) * 3 + itemSpacing + textWidth("9")

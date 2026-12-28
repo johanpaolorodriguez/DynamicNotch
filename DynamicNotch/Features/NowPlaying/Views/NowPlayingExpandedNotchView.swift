@@ -38,13 +38,19 @@ struct NowPlayingExpandedNotchView: View {
     private var bodyWidth: CGFloat {
         let full = LiveActivityLayout.expandedWidth - 2 * LiveActivityLayout.horizontalPadding(isNotchless: isNotchlessScreen)
         guard isNotchlessScreen else { return full }
-        let island = LiveActivityLayout.Island.self
-        return full - island.tileSize - 2 * island.tileTitleSpacing - Self.spectrumWidth
+        return full - Self.cardArtworkSize - 2 * Self.cardTitleSpacing - Self.spectrumWidth
     }
 
     static let spectrumWidth: CGFloat = 22
-    /// Floating island: scrubber to transport.
-    static let islandTransportSpacing: CGFloat = 14
+    /// The island card: artwork beside the title, then scrubber and transport.
+    private static let cardArtworkSize: CGFloat = 48
+    private static let cardTitleSpacing: CGFloat = 14
+    private static let cardScrubberSpacing: CGFloat = 12
+    private static let cardScrubberHeight: CGFloat = 18
+    private static let cardTransportSpacing: CGFloat = 8
+    private static let cardTransportHeight: CGFloat = 26
+    static let cardHeight = LiveActivityCardStyle.verticalPadding * 2 + cardArtworkSize
+        + cardScrubberSpacing + cardScrubberHeight + cardTransportSpacing + cardTransportHeight
 
     var body: some View {
         let snapshot = resolvedSnapshot
@@ -73,20 +79,23 @@ struct NowPlayingExpandedNotchView: View {
         let displayedElapsedTime = snapshot.duration > 0 ? TimeInterval(displayedProgress) * snapshot.duration : elapsedTime
 
         if isNotchlessScreen {
-            return AnyView(LiveActivityIslandTileLayout {
-                artwork(snapshot: snapshot, size: LiveActivityLayout.Island.tileSize, cornerRadius: 10)
-            } title: {
-                trackInfo(snapshot: snapshot)
-            } trailing: {
-                spectrum(snapshot: snapshot, barHeight: 16, barWidth: 2.2)
-                    .frame(width: Self.spectrumWidth, height: 16)
-                    .padding(.top, 6)
-            } content: {
-                VStack(alignment: .leading, spacing: Self.islandTransportSpacing) {
-                    progressBar(snapshot: snapshot, progress: displayedProgress, elapsed: displayedElapsedTime)
-                    transport(snapshot: snapshot)
+            return AnyView(VStack(spacing: 0) {
+                HStack(spacing: Self.cardTitleSpacing) {
+                    artwork(snapshot: snapshot, size: Self.cardArtworkSize, cornerRadius: LiveActivityCardStyle.innerCornerRadius)
+                    trackInfo(snapshot: snapshot)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    spectrum(snapshot: snapshot, barHeight: 16, barWidth: 2.2)
+                        .frame(width: Self.spectrumWidth, height: 16)
+                        .frame(maxHeight: .infinity, alignment: .top)
                 }
-            })
+                .frame(height: Self.cardArtworkSize)
+                progressBar(snapshot: snapshot, progress: displayedProgress, elapsed: displayedElapsedTime)
+                    .frame(height: Self.cardScrubberHeight)
+                    .padding(.top, Self.cardScrubberSpacing)
+                transport(snapshot: snapshot)
+                    .padding(.top, Self.cardTransportSpacing)
+            }
+            .liveActivityCardInsets())
         }
 
         return AnyView(LiveActivityExpandedLayout {
@@ -163,7 +172,7 @@ struct NowPlayingExpandedNotchView: View {
             VStack(alignment: .leading, spacing: 1) {
                 MarqueeText(
                     .constant(displayTitle(for: snapshot)),
-                    font: isNotchlessScreen ? LiveActivityFont.islandTitle : LiveActivityFont.title,
+                    font: isNotchlessScreen ? .system(size: 15, weight: .medium) : LiveActivityFont.title,
                     nsFont: .headline,
                     textColor: LiveActivityColor.primary,
                     backgroundColor: .clear,
@@ -173,9 +182,9 @@ struct NowPlayingExpandedNotchView: View {
 
                 MarqueeText(
                     .constant(displayArtist(for: snapshot)),
-                    font: isNotchlessScreen ? LiveActivityFont.islandSubtitle : LiveActivityFont.subtitle,
+                    font: isNotchlessScreen ? .system(size: 15) : LiveActivityFont.subtitle,
                     nsFont: .headline,
-                    textColor: LiveActivityColor.secondary,
+                    textColor: isNotchlessScreen ? LiveActivityCardStyle.text : LiveActivityColor.secondary,
                     backgroundColor: .clear,
                     minDuration: 3.0,
                     frameWidth: bodyWidth
@@ -190,7 +199,7 @@ struct NowPlayingExpandedNotchView: View {
     /// Spectrum in the right ear, and the bubble's spectrum. Same bars, tinted from the artwork.
     private func spectrum(snapshot: NowPlayingSnapshot, barHeight: CGFloat, barWidth: CGFloat) -> some View {
         LightweightNowPlayingEqualizerView(
-            isPlaying: snapshot.isPlaying,
+            isPlaying: snapshot.isPlaying || nowPlayingViewModel.isPausedSourceAudible,
             colors: [
                 nowPlayingViewModel.artworkPalette.equalizerHighlightColor,
                 nowPlayingViewModel.artworkPalette.equalizerBaseColor
@@ -207,9 +216,9 @@ struct NowPlayingExpandedNotchView: View {
         HStack(spacing: 22) {
             PlayerControlButton(
                 systemImage: "backward.fill",
-                fontSize: 20,
+                fontSize: isNotchlessScreen ? 17 : 20,
                 width: 48,
-                height: 34,
+                height: isNotchlessScreen ? Self.cardTransportHeight : 34,
                 feedbackStyle: .backward
             ) {
                 nowPlayingViewModel.previousTrack()
@@ -217,9 +226,9 @@ struct NowPlayingExpandedNotchView: View {
 
             PlayerControlButton(
                 systemImage: snapshot.isPlaying ? "pause.fill" : "play.fill",
-                fontSize: 26,
+                fontSize: isNotchlessScreen ? 22 : 26,
                 width: 48,
-                height: 34,
+                height: isNotchlessScreen ? Self.cardTransportHeight : 34,
                 feedbackStyle: .playPause
             ) {
                 nowPlayingViewModel.togglePlayPause()
@@ -227,9 +236,9 @@ struct NowPlayingExpandedNotchView: View {
 
             PlayerControlButton(
                 systemImage: "forward.fill",
-                fontSize: 20,
+                fontSize: isNotchlessScreen ? 17 : 20,
                 width: 48,
-                height: 34,
+                height: isNotchlessScreen ? Self.cardTransportHeight : 34,
                 feedbackStyle: .forward
             ) {
                 nowPlayingViewModel.nextTrack()

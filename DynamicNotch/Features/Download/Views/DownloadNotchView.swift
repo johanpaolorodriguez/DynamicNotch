@@ -13,8 +13,8 @@ struct DownloadNotchView: NotchCompactView {
     @ObservedObject var downloadViewModel: DownloadViewModel
     @ObservedObject var settings: MediaAndFilesSettingsStore
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
 
     /// Download glyph in the left ear, the same as the expanded view.
     @ViewBuilder
@@ -43,16 +43,16 @@ struct DownloadNotchView: NotchCompactView {
         }
     }
 
-    /// The bubble shows the ring, not the file or the percent.
+    /// The bubble shows the glyph inside the ring, not the file or the percent.
     @ViewBuilder
     var minimal: some View {
         if let download {
-            LiveActivityRing(
+            LiveActivityBubbleRing(
                 progress: DownloadActivityFormat.clampedProgress(download.progress),
-                tint: DownloadActivityFormat.tint,
-                size: 24,
-                lineWidth: 2.8
-            )
+                tint: DownloadActivityFormat.tint
+            ) {
+                LiveActivityGlyph(systemName: DownloadActivityFormat.glyph, tint: DownloadActivityFormat.tint, size: 13)
+            }
         }
     }
 

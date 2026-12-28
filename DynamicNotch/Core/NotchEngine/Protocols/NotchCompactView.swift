@@ -96,6 +96,9 @@ private struct NotchCompactContainerView<Leading: View, Trailing: View, Minimal:
                 Spacer(minLength: 0)
                 trailing
             }
+            .transformEnvironment(\.font) { font in
+                if isNotchlessScreen { font = LiveActivityFont.pill }
+            }
             .padding(.leading, resolvedLeadingPadding)
             .padding(.trailing, resolvedTrailingPadding)
 
@@ -113,12 +116,12 @@ private struct NotchCompactContainerView<Leading: View, Trailing: View, Minimal:
     }
 
     private var resolvedLeadingPadding: CGFloat {
-        let base = leadingPadding ?? (isNotchlessScreen ? 7 : 14)
+        let base = leadingPadding ?? (isNotchlessScreen ? LiveActivityLayout.Island.compactLeadingPadding : 14)
         return base.scaled(by: scale)
     }
 
     private var resolvedTrailingPadding: CGFloat {
-        let base = trailingPadding ?? (isNotchlessScreen ? 9 : 16)
+        let base = trailingPadding ?? (isNotchlessScreen ? LiveActivityLayout.Island.compactTrailingPadding : 16)
         return base.scaled(by: scale)
     }
 }

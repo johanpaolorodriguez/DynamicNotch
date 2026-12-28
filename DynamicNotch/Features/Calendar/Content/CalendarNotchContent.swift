@@ -35,7 +35,10 @@ struct CalendarNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
+        LiveActivityCardStyle.size(
+            hasDetail: calendarViewModel.nextEvent != nil,
+            hasPill: calendarViewModel.nextEvent.flatMap(CalendarExpandedNotchView.meetingURL(for:)) != nil
+        )
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {

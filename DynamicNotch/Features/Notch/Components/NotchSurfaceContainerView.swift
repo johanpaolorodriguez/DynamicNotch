@@ -26,8 +26,9 @@ struct NotchSurfaceContainerView: View {
             baseHeight: notchViewModel.notchModel.baseHeight
         )
         .shadow(
-            color: (notchViewModel.presentedNotchSize.height >= notchViewModel.notchModel.baseHeight + 30)
-            ? .black.opacity(0.2) : .clear, radius: 20
+            color: isTall ? .black.opacity(isDynamicIsland ? 0.4 : 0.2) : .clear,
+            radius: isDynamicIsland ? 12 : 20,
+            y: isDynamicIsland ? 8 : 0
         )
         .scaleEffect(
             x: shouldApplyPressScale ? notchViewModel.pressScale : 1,
@@ -155,14 +156,29 @@ struct NotchSurfaceContainerView: View {
         notchViewModel.shouldApplyPressScale
     }
     
+    private var isTall: Bool {
+        notchViewModel.presentedNotchSize.height >= notchViewModel.notchModel.baseHeight + 30
+    }
+
     private var visibleStrokeColor: Color {
+        // The floating island's outline is part of its look, pill and card alike: one grey, whatever
+        // the activity's tint. The size and stroke settings previews keep their own.
+        if notchViewModel.isDynamicIsland, !isSettingsPreview {
+            return LiveActivityCardStyle.outline
+        }
         let strokeOpacity = settingsViewModel.application.notchStrokeOpacity
         let baseColor = notchViewModel.displayedContent?.strokeColor ?? notchViewModel.cachedStrokeColor
         return baseColor.opacity(strokeOpacity)
     }
     
+    private var isSettingsPreview: Bool {
+        let size = NotchContentRegistry.NotchSize.self
+        return [size.width.id, size.height.id, size.strokeOpacity.id].contains(notchViewModel.displayedContent?.id)
+    }
+
     private var shouldShowStroke: Bool {
         let isStrokeEnabled = settingsViewModel.application.isShowNotchStrokeEnabled || notchViewModel.displayedContent?.id == NotchContentRegistry.NotchSize.strokeOpacity.id
-        return isStrokeEnabled && notchViewModel.shouldRenderStroke
+        // The floating island keeps its outline at rest too.
+        return isStrokeEnabled && (notchViewModel.isDynamicIsland || notchViewModel.shouldRenderStroke)
     }
 }

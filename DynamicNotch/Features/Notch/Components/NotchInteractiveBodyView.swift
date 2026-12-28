@@ -41,7 +41,7 @@ struct NotchInteractiveBodyView: View {
                         settingsViewModel: settingsViewModel,
                         content: secondaryContent,
                         baseSize: circleSize,
-                        strokeColor: minimalStrokeColor(for: secondaryContent),
+                        strokeColor: minimalStrokeColor,
                         onMotionChanged: { extraWidth, shiftX, scale in
                             minimalBubbleExtraWidth = extraWidth
                             minimalBubbleShiftX = shiftX
@@ -127,11 +127,15 @@ struct NotchInteractiveBodyView: View {
         }
     }
 
-    private func minimalStrokeColor(for content: NotchContentProtocol) -> Color {
+    private var minimalStrokeColor: Color {
         guard settingsViewModel.application.isShowNotchStrokeEnabled else {
             return .clear
         }
-        return content.strokeColor.opacity(settingsViewModel.application.notchStrokeOpacity)
+        // On the floating island, the pill's own outline. Beside a hardware notch, a neutral keyline:
+        // a tinted one nearly vanishes on black, and the bubble's content already carries the tint.
+        return notchViewModel.isDynamicIsland
+            ? LiveActivityCardStyle.outline
+            : LiveActivityLayout.keyline(.white).opacity(settingsViewModel.application.notchStrokeOpacity)
     }
     
     private var isVisiblyHiddenInFullscreen: Bool {

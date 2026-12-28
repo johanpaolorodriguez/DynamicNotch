@@ -150,9 +150,12 @@ struct NotchMinimalBubbleView: View {
         return ZStack {
             DynamicIslandShape(cornerRadius: cornerRadius)
                 .fill(.black)
-
-            DynamicIslandShape(cornerRadius: cornerRadius)
-                .stroke(strokeColor, lineWidth: LiveActivityLayout.Island.strokeWidth)
+                .overlay {
+                    if notchViewModel.isDynamicIsland {
+                        DynamicIslandShape(cornerRadius: cornerRadius)
+                            .fill(LiveActivityCardStyle.surface)
+                    }
+                }
 
             // Minimal views are drawn for a 31 pt bubble; a smaller resting height scales them down.
             renderedContent.minimalView()
@@ -162,6 +165,11 @@ struct NotchMinimalBubbleView: View {
                 .scaleEffect(x: contentFit * contentStretchX, y: contentFit, anchor: .center)
                 .frame(width: width, height: height)
                 .clipShape(DynamicIslandShape(cornerRadius: cornerRadius))
+
+            // Above the content so full-bleed minimal views don't cover the inner half of the keyline.
+            DynamicIslandShape(cornerRadius: cornerRadius)
+                .stroke(strokeColor, lineWidth: LiveActivityLayout.Island.strokeWidth)
+                .allowsHitTesting(false)
         }
         .frame(width: width, height: height)
         .offset(x: motion.shiftX)

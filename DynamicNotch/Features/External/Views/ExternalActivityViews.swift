@@ -10,10 +10,11 @@
 
 internal import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Ear pieces
 
-/// The leading mark: the sender's app icon or its SF Symbol, drawn bare (HIG: no app-icon tile).
+/// The leading mark: the sender's app icon or image, or its SF Symbol, drawn bare (no tile behind it).
 struct ExternalEarMark: View {
     let payload: ExternalActivityPayload
     var size: CGFloat?
@@ -23,34 +24,10 @@ struct ExternalEarMark: View {
             Image(nsImage: appIcon)
                 .resizable()
                 .interpolation(.high)
-                .scaleEffect(ExternalAppIcon.macOSIconOpticalScale)
+                .scaleEffect(ExternalAppIcon.isImageFile(payload.app) ? 1 : ExternalAppIcon.macOSIconOpticalScale)
                 .frame(width: size ?? LiveActivityLayout.earArtworkSize, height: size ?? LiveActivityLayout.earArtworkSize)
         } else if !payload.icon.isEmpty {
             LiveActivityGlyph(systemName: payload.icon, tint: payload.tint, size: size ?? LiveActivityLayout.earGlyphSize)
-        }
-    }
-}
-
-/// The 48 pt tile on the floating island: the sender's app icon, or its symbol on a dark tile.
-struct ExternalTileMark: View {
-    let payload: ExternalActivityPayload
-
-    var body: some View {
-        let island = LiveActivityLayout.Island.self
-        if let appIcon = ExternalAppIcon.image(for: payload.app) {
-            Image(nsImage: appIcon)
-                .resizable()
-                .interpolation(.high)
-                .scaleEffect(ExternalAppIcon.macOSIconOpticalScale)
-                .frame(width: island.tileSize, height: island.tileSize)
-        } else {
-            RoundedRectangle(cornerRadius: island.tileCornerRadius, style: .continuous)
-                .fill(Color.white.opacity(0.12))
-                .overlay {
-                    if !payload.icon.isEmpty {
-                        LiveActivityGlyph(systemName: payload.icon, tint: payload.tint, size: 24)
-                    }
-                }
         }
     }
 }
@@ -102,92 +79,54 @@ struct ExternalActivityExpandedView: View {
     var isAlert = false
 
     var body: some View {
-        let layout = ExternalActivityBody(payload: payload, baseHeight: baseSize.height, isIsland: isNotchless)
         if isNotchless {
-            if layout.usesTile {
-                tileBody(layout: layout)
-            } else {
-                islandBody(layout: layout)
-            }
+            cardBody(ExternalActivityCard(payload: payload))
         } else {
-            notchBody(layout: layout)
+            notchBody(layout: ExternalActivityBody(payload: payload, baseHeight: baseSize.height))
         }
     }
 
-    /// Floating island with an app icon: Apple's Music arrangement. Icon tile, title and subtitle,
-    /// the value (or the one control) in the corner; then the progress bar and the running rows.
-    private func tileBody(layout: ExternalActivityBody) -> some View {
-        LiveActivityIslandTileLayout {
-            ExternalTileMark(payload: payload)
-        } title: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: payload.title)
-                    .font(LiveActivityFont.islandTitle)
-                    .foregroundStyle(LiveActivityColor.primary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if !payload.detail.isEmpty {
-                    Text(verbatim: payload.detail)
-                        .font(LiveActivityFont.islandSubtitle)
-                        .foregroundStyle(LiveActivityColor.secondary)
-                        .lineLimit(1)
-                }
-            }
-        } trailing: {
-            if payload.hasButton || (isAlert && payload.hasClickAction && payload.value.isEmpty) {
-                trailingControl
-                    .frame(maxHeight: .infinity, alignment: .center)
-            } else if !payload.value.isEmpty {
-                Text(verbatim: payload.value)
-                    .font(LiveActivityFont.title)
-                    .monospacedDigit()
-                    .foregroundStyle(payload.tint)
-                    .lineLimit(1)
-                    .contentTransition(.numericText())
-            } else if !payload.satellites.isEmpty {
-                ExternalSatelliteSummary(satellites: payload.satellites)
-                    .padding(.top, 6)
+    private func cardBody(_ card: ExternalActivityCard) -> some View {
+        LiveActivityCard(
+            title: payload.title,
+            value: card.value,
+            valueColor: payload.tint,
+            detail: card.detail,
+            bodySpacing: card.bodySpacing
+        ) {
+            ExternalEarMark(payload: payload, size: LiveActivityCardStyle.iconSize)
+        } control: {
+            if payload.hasButton {
+                button
+                    .buttonStyle(LiveActivityCardPillStyle())
+            } else if isAlert, payload.hasClickAction {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(LiveActivityCardStyle.secondary)
             }
         } content: {
-            islandBarAndRows(layout: layout, topSpacing: false)
-        }
-    }
-
-    /// Floating island with an SF Symbol: the ears as a header row, then title, bar and rows.
-    private func islandBody(layout: ExternalActivityBody) -> some View {
-        LiveActivityExpandedLayout {
-            ExternalEarMark(payload: payload)
-        } trailingEar: {
-            earValue
-        } content: {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center, spacing: 10) {
-                    LiveActivityTitleStack(
-                        title: payload.title,
-                        subtitle: payload.detail.isEmpty ? nil : payload.detail
-                    )
-                    Spacer(minLength: 8)
-                    trailingControl
-                }
-                islandBarAndRows(layout: layout, topSpacing: true)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func islandBarAndRows(layout: ExternalActivityBody, topSpacing: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if layout.showsBar, let progress = payload.progress {
-                LiveActivityProgressBar(progress: progress, tint: payload.tint, height: ExternalActivityBody.islandBarHeight)
-                    .padding(.top, topSpacing ? ExternalActivityBody.barTopSpacing : 0)
-            }
-            if !layout.rows.isEmpty {
-                VStack(alignment: .leading, spacing: ExternalActivityBody.islandRowSpacing) {
-                    ForEach(layout.rows) { row in
-                        ExternalActivityRowView(row: row)
+            if card.bar != nil || !card.rows.isEmpty {
+                VStack(spacing: LiveActivityCardStyle.rowsTopSpacing) {
+                    if let bar = card.bar {
+                        LiveActivityCardBar(
+                            progress: bar.progress,
+                            tint: payload.tint,
+                            label: bar.label,
+                            detail: bar.detail,
+                            note: bar.note,
+                            noteColor: bar.isWarning ? LiveActivityCardStyle.warning : LiveActivityCardStyle.barDetail
+                        )
+                    }
+                    if !card.rows.isEmpty {
+                        VStack(spacing: LiveActivityCardStyle.rowSpacing) {
+                            ForEach(card.rows) { row in
+                                LiveActivityCardRow(color: row.status.color, title: row.title, detail: row.detail) {
+                                    ExternalActivityElapsedText(row: row)
+                                }
+                            }
+                        }
                     }
                 }
-                .padding(.top, (topSpacing || layout.showsBar) ? ExternalActivityBody.islandRowsTopSpacing : 0)
             }
         }
     }
@@ -238,12 +177,8 @@ struct ExternalActivityExpandedView: View {
     @ViewBuilder
     private var trailingControl: some View {
         if payload.hasButton {
-            Button {
-                ExternalActivityService.perform(run: payload.buttonRun, open: payload.buttonOpen)
-            } label: {
-                Text(verbatim: payload.button)
-            }
-            .buttonStyle(LiveActivityCapsuleButtonStyle(tint: payload.tint))
+            button
+                .buttonStyle(LiveActivityCapsuleButtonStyle(tint: payload.tint))
         } else if !payload.satellites.isEmpty, !payload.value.isEmpty {
             Text(verbatim: payload.value)
                 .font(LiveActivityFont.title)
@@ -257,17 +192,24 @@ struct ExternalActivityExpandedView: View {
                 .foregroundStyle(LiveActivityColor.secondary)
         }
     }
+
+    private var button: some View {
+        Button {
+            ExternalActivityService.perform(run: payload.buttonRun, open: payload.buttonOpen)
+        } label: {
+            Text(verbatim: payload.button)
+        }
+    }
 }
 
-/// A running sub-task, or the folded finished one: dot, name, detail, elapsed time at the right.
-/// A running row ticks once a second.
+/// A row on the hardware notch: a running sub-task, or the folded finished one. Dot, name, detail,
+/// elapsed time at the right.
 struct ExternalActivityRowView: View {
-    @Environment(\.isNotchlessScreen) private var isIsland
     let row: ExternalActivityBody.Row
 
     var body: some View {
-        HStack(spacing: isIsland ? 8 : 9) {
-            LiveActivityStatusDot(color: row.status.color, size: isIsland ? 8 : 7)
+        HStack(spacing: 9) {
+            LiveActivityStatusDot(color: row.status.color)
             Text(verbatim: row.title)
                 .font(LiveActivityFont.row)
                 .foregroundStyle(LiveActivityColor.primary)
@@ -280,57 +222,54 @@ struct ExternalActivityRowView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 6)
-            elapsed
+            ExternalActivityElapsedText(row: row)
+                .font(LiveActivityFont.rowDetail)
+                .foregroundStyle(LiveActivityColor.secondary)
         }
-        .frame(height: isIsland ? ExternalActivityBody.islandRowHeight : ExternalActivityBody.rowHeight)
+        .frame(height: ExternalActivityBody.rowHeight)
     }
+}
 
-    @ViewBuilder
-    private var elapsed: some View {
+/// A row's elapsed time. A running row ticks once a second.
+struct ExternalActivityElapsedText: View {
+    let row: ExternalActivityBody.Row
+
+    var body: some View {
         if let since = row.since {
             if row.isRunning {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    elapsedLabel(context.date.timeIntervalSince(since))
+                    label(context.date.timeIntervalSince(since))
                 }
             } else if let until = row.until, until.timeIntervalSince(since) >= 1 {
-                elapsedLabel(until.timeIntervalSince(since))
+                label(until.timeIntervalSince(since))
             }
         }
     }
 
-    private func elapsedLabel(_ seconds: TimeInterval) -> some View {
+    private func label(_ seconds: TimeInterval) -> some View {
         Text(verbatim: ExternalActivityBody.elapsedText(seconds))
-            .font(LiveActivityFont.rowDetail)
-            .foregroundStyle(LiveActivityColor.secondary)
     }
 }
 
 // MARK: - Compact and bubble
 
-/// Compact: mark on the left; on the right the sub-task dots, the compact value, the progress ring,
-/// or the value, in that order. Bubble: the live data alone.
+/// Compact on the notch: mark on the left; on the right the sub-task dots, the compact value, the
+/// progress ring, or the value, in that order. On the island: the mark and one value, or the ring or
+/// dots when there is no value. Bubble: the mark inside the progress ring, or the live data alone.
 struct ExternalActivityCompactView: NotchCompactView {
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     let payload: ExternalActivityPayload
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? LiveActivityLayout.Island.compactLeadingPadding : 14 }
+    @Environment(\.notchBaseSize) private var notchBaseSize
+
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
     var compactTrailingPadding: CGFloat? {
         guard isNotchlessScreen else { return 14 }
         return ExternalActivityCompactMetrics.trailingPadding(for: payload, pillHeight: notchBaseSize.height)
     }
-    @Environment(\.notchBaseSize) private var notchBaseSize
 
     var compactLeading: some View {
-        if isNotchlessScreen {
-            HStack(spacing: ExternalActivityCompactMetrics.itemSpacing) {
-                ExternalEarMark(payload: payload)
-                if !payload.compactValue.isEmpty {
-                    islandText(payload.compactValue, color: LiveActivityColor.primary)
-                }
-            }
-        } else {
-            ExternalEarMark(payload: payload)
-        }
+        ExternalEarMark(payload: payload, size: isNotchlessScreen && !payload.app.isEmpty ? LiveActivityLayout.Island.markSize : nil)
     }
 
     @ViewBuilder
@@ -342,37 +281,29 @@ struct ExternalActivityCompactView: NotchCompactView {
         }
     }
 
-    /// Island pill: the value and the ring; the sub-task dots only when there is neither.
+    /// Island pill: one value; the ring, or the sub-task dots, only when there is none.
     @ViewBuilder
     private var islandTrailing: some View {
-        if !payload.value.isEmpty || payload.progress != nil {
-            HStack(spacing: ExternalActivityCompactMetrics.itemSpacing) {
-                if !payload.value.isEmpty {
-                    islandText(payload.value, color: payload.tint)
-                }
-                if let progress = payload.progress {
-                    LiveActivityRing(
-                        progress: progress,
-                        tint: payload.tint,
-                        size: ExternalActivityCompactMetrics.ringSize,
-                        lineWidth: ExternalActivityCompactMetrics.ringLineWidth,
-                        trackColor: .white.opacity(0.2),
-                        strokesInside: true
-                    )
-                }
-            }
+        let value = ExternalActivityCompactMetrics.islandValue(for: payload)
+        if !value.isEmpty {
+            Text(verbatim: value)
+                .font(LiveActivityFont.pill)
+                .foregroundStyle(payload.tint)
+                .lineLimit(1)
+                .fixedSize()
+                .contentTransition(.numericText())
+        } else if let progress = payload.progress {
+            LiveActivityRing(
+                progress: progress,
+                tint: payload.tint,
+                size: ExternalActivityCompactMetrics.ringSize,
+                lineWidth: ExternalActivityCompactMetrics.ringLineWidth,
+                trackColor: .white.opacity(0.2),
+                strokesInside: true
+            )
         } else if !payload.satellites.isEmpty {
             ExternalSatelliteSummary(satellites: payload.satellites)
         }
-    }
-
-    private func islandText(_ text: String, color: Color) -> some View {
-        Text(verbatim: text)
-            .font(.system(size: ExternalActivityCompactMetrics.fontSize, weight: .semibold).monospacedDigit())
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .fixedSize()
-            .contentTransition(.numericText())
     }
 
     @ViewBuilder
@@ -390,18 +321,12 @@ struct ExternalActivityCompactView: NotchCompactView {
 
     @ViewBuilder
     var minimal: some View {
-        if !payload.satellites.isEmpty {
+        if let progress = payload.progress {
+            LiveActivityBubbleRing(progress: progress, tint: payload.tint) {
+                ExternalEarMark(payload: payload, size: LiveActivityBubbleRing<EmptyView>.markSize)
+            }
+        } else if !payload.satellites.isEmpty {
             ExternalSatelliteSummary(satellites: payload.satellites, showsCount: false)
-        } else if let progress = payload.progress {
-            // The same ring as in the pill, centred in the bubble.
-            LiveActivityRing(
-                progress: progress,
-                tint: payload.tint,
-                size: ExternalActivityCompactMetrics.ringSize,
-                lineWidth: ExternalActivityCompactMetrics.ringLineWidth,
-                trackColor: .white.opacity(0.2),
-                strokesInside: true
-            )
         } else if !payload.value.isEmpty {
             Text(verbatim: payload.value)
                 .font(LiveActivityFont.ear)
@@ -424,11 +349,17 @@ struct ExternalActivityCompactView: NotchCompactView {
 
 // MARK: - App icon
 
-/// The sender's app icon when `app` names one (bundle id, name or path), else nil.
+/// The sender's app icon when `app` names one (bundle id, name or path), or the image at that path, else nil.
 enum ExternalAppIcon {
     /// Compensates for the ~10% transparent padding baked into standard macOS `.icns` app icons
     /// so the visible icon matches adjacent glyphs and rings.
     static let macOSIconOpticalScale: CGFloat = 1.22
+
+    /// An image file (an agent's mark) is drawn as it is, without the app icon's optical scale.
+    static func isImageFile(_ app: String) -> Bool {
+        guard app.hasPrefix("/") else { return false }
+        return UTType(filenameExtension: (app as NSString).pathExtension)?.conforms(to: .image) ?? false
+    }
 
     @MainActor private static var cache: [String: NSImage] = [:]
 
@@ -438,7 +369,11 @@ enum ExternalAppIcon {
         if let cached = cache[app] { return cached }
         let workspace = NSWorkspace.shared
         let url: URL?
-        if app.hasPrefix("/") {
+        if isImageFile(app) {
+            let image = NSImage(contentsOfFile: app)
+            cache[app] = image
+            return image
+        } else if app.hasPrefix("/") {
             url = URL(fileURLWithPath: app)
         } else if let byID = workspace.urlForApplication(withBundleIdentifier: app) {
             url = byID

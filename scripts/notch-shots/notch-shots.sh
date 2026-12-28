@@ -67,8 +67,8 @@ items() { python3 -c 'import json,sys,time; n=time.time(); print(json.dumps([dic
 
 scenario() {
   case $1 in
-    agents) send agents activity app="$T3APP" title="DynamicNotch audit" detail="Opus 5.5 · 2 subagents" compact="124k" \
-              value="62%" progress=0.62 tint=yellow "satellites=running|running|done" \
+    agents) send agents activity app="$T3APP" title="DynamicNotch audit" detail="Opus 5.6 · 62% of 200k" \
+              value="124k" progress=0.62 tint="#D97757" "satellites=running|running|done" \
               items="$(items '[{"title":"Audit expanded layouts","detail":"grep sizes","status":"running","ago":93},{"title":"Draft hook","status":"running","ago":43},{"title":"Read HIG","status":"done","ago":300,"ended":200}]')" ;;
     capture) send capture activity icon=camera.viewfinder title="Capture flows" tint=green progress=0.5 compact="3/6" value="50%" \
               items="$(items '[{"title":"Onboarding","status":"running","ago":71},{"title":"Checkout","detail":"step 4","status":"running","ago":35},{"title":"Paywall","status":"done","ago":400,"ended":330},{"title":"Settings","status":"done","ago":300,"ended":250}]')" ;;
@@ -79,8 +79,8 @@ scenario() {
     finish) send finish alert app="$T3APP" title="Audit finished" detail="DynamicNotch · 6m 12s" value="6m 12s" compact=Done open=/tmp tint=green duration=6 ;;
     cache) send cache alert icon=externaldrive.fill title="Prompt cache expiring" detail="DynamicNotch session" value="2m" button=Pin buttonOpen=/tmp tint=orange duration=6 ;;
     split)  # the context monitor leads, a second activity becomes the bubble beside it
-          post activity id=notch-shots-split-a priority=19 app="$T3APP" title="DynamicNotch audit" detail="Opus 5.5" \
-               compact="124k" value="62%" progress=0.62 tint=yellow
+          post activity id=notch-shots-split-a priority=19 app="$T3APP" title="DynamicNotch audit" detail="Opus 5.6 · 62% of 200k" \
+               value="124k" progress=0.62 tint="#D97757"
           post activity id=notch-shots-split-b priority=1 icon=hammer.fill title="Build" detail="Compiling" value="42%" progress=0.42 tint=blue
           sleep $SETTLE; shot split-compact
           post activity id=notch-shots-split-b priority=20 icon=hammer.fill title="Build" detail="Compiling" value="42%" progress=0.42 tint=blue

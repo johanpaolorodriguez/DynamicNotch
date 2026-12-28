@@ -34,7 +34,7 @@ struct AirDropActiveNotchContent: NotchContentProtocol, DynamicIslandCustomizabl
     }
 
     func expandedDynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
-        LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.expandedBodyHeight)
+        LiveActivityCardStyle.size(bodyHeight: LiveActivityCardStyle.barHeight)
     }
 
     func expandedCornerRadius(baseRadius: CGFloat) -> (top: CGFloat, bottom: CGFloat) {

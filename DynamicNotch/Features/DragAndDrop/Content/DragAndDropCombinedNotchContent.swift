@@ -38,8 +38,12 @@ struct DragAndDropCombinedNotchContent: NotchContentProtocol, DynamicIslandCusto
         LiveActivityLayout.expandedSize(
             baseWidth: baseWidth,
             baseHeight: baseHeight,
-            bodyHeight: DragAndDropDropGeometry.tileHeight
+            bodyHeight: DragAndDropDropGeometry.tileHeight(isNotchless: false)
         )
+    }
+
+    func dynamicIslandSize(baseWidth: CGFloat, baseHeight: CGFloat) -> CGSize {
+        LiveActivityCardStyle.size(bodyHeight: DragAndDropDropGeometry.tileHeight(isNotchless: true))
     }
 
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {

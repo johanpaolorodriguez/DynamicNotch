@@ -30,8 +30,8 @@ private struct TimerMinimalNotchViewInternal<VM: ObservableObject>: NotchCompact
     @Environment(\.isNotchlessScreen) private var isNotchlessScreen
     @ObservedObject var viewModel: VM
 
-    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
-    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? 9 : 14 }
+    var compactLeadingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
+    var compactTrailingPadding: CGFloat? { isNotchlessScreen ? nil : 14 }
 
     /// Timer glyph and time left, the same ear placement as the expanded view.
     var compactLeading: some View {
@@ -39,7 +39,7 @@ private struct TimerMinimalNotchViewInternal<VM: ObservableObject>: NotchCompact
     }
 
     var compactTrailing: some View {
-        TimerCountdownText(source: source)
+        TimerCountdownText(source: source, font: LiveActivityFont.compactValue(isNotchless: isNotchlessScreen))
     }
 
     /// The bubble shows the time left, not the ring.

@@ -9,6 +9,7 @@ internal import AppKit
 import SwiftUI
 
 struct FocusOffExpandedNotchView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     let focusModeType: FocusModeType
     
     @ObservedObject private var manager: DoNotDisturbManager
@@ -23,6 +24,25 @@ struct FocusOffExpandedNotchView: View {
     }
 
     var body: some View {
+        if isNotchless {
+            card
+        } else {
+            notchBody
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: titleText,
+            value: locale.dn("notch.focus.off", fallback: "Off"),
+            valueColor: LiveActivityCardStyle.secondary,
+            detail: locale.dn("notch.focus.off.subtitle", fallback: "Notifications on")
+        ) {
+            LiveActivityGlyph(systemName: focusModeType.icon, tint: LiveActivityCardStyle.secondary)
+        }
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             LiveActivityGlyph(systemName: focusModeType.icon, tint: LiveActivityColor.secondary)
         } trailingEar: {

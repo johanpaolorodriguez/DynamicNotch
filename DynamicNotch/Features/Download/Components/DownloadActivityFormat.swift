@@ -32,27 +32,32 @@ enum DownloadActivityFormat {
 
     /// "7.7 MB of 12.8 MB · 1.3 MB/s · 4 s left", dropping any part the model cannot fill in.
     static func subtitle(for download: DownloadModel, locale: Locale) -> String? {
-        var parts: [String] = []
+        let parts = [sizeLabel(for: download, locale: locale), rateLabel(for: download, locale: locale)].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
+    /// "7.7 MB of 12.8 MB", or only the downloaded size while the total is unknown.
+    static func sizeLabel(for download: DownloadModel, locale: Locale) -> String? {
         if download.estimatedTotalByteCount > 0 {
-            parts.append(locale.dnFormat(
+            return locale.dnFormat(
                 "notch.downloads.bytesOf",
                 fallback: "%@ of %@",
                 format(bytes: download.byteCount),
                 format(bytes: download.estimatedTotalByteCount)
-            ))
-        } else if download.byteCount > 0 {
-            parts.append(format(bytes: download.byteCount))
+            )
         }
+        return download.byteCount > 0 ? format(bytes: download.byteCount) : nil
+    }
 
+    /// "1.3 MB/s · 4 s left".
+    static func rateLabel(for download: DownloadModel, locale: Locale) -> String? {
+        var parts: [String] = []
         if download.bytesPerSecond > 0 {
             parts.append("\(format(bytes: download.bytesPerSecond))/s")
         }
-
         if let timeLeft = timeLeft(for: download, locale: locale) {
             parts.append(timeLeft)
         }
-
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

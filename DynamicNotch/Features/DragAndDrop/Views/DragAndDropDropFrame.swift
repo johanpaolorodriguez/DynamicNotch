@@ -3,7 +3,10 @@ import SwiftUI
 /// Geometry of the drop tiles. The tiles sit at the bottom of the frame, `bottomInset` above the
 /// bottom edge, so the AppKit drop view can hit-test them from the bottom up.
 enum DragAndDropDropGeometry {
-    static let tileHeight: CGFloat = 72
+    static func tileHeight(isNotchless: Bool) -> CGFloat {
+        isNotchless ? LiveActivityCardStyle.tileHeight : 72
+    }
+
     static let tileSpacing: CGFloat = 8
     static func bottomInset(isNotchless: Bool) -> CGFloat {
         LiveActivityLayout.bottomPadding(isNotchless: isNotchless)
@@ -16,8 +19,12 @@ enum DragAndDropDropGeometry {
 
 extension DragAndDropTarget {
     /// Small glyph for the leading ear, in the target's colour.
-    @ViewBuilder
     var earGlyph: some View {
+        glyph(color: color)
+    }
+
+    @ViewBuilder
+    func glyph(color: Color) -> some View {
         switch self {
         case .airDrop:
             Image("airdrop.white")
@@ -47,12 +54,32 @@ extension DragAndDropTarget {
 /// The drag frame on the shared layout: the first target's glyph in the left ear, the hovered
 /// target (or a hint) in the right ear, and one dashed tile per drop target under the camera band.
 struct DragAndDropDropFrame: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @Environment(\.locale) private var locale
 
     let targets: [DragAndDropTarget]
     let targetedDropTarget: DragAndDropTarget?
 
     var body: some View {
+        if isNotchless {
+            card
+        } else {
+            notchBody
+        }
+    }
+
+    private var card: some View {
+        LiveActivityCard(
+            title: (targetedDropTarget ?? targets.first)?.earTitle(locale: locale) ?? "",
+            value: locale.dn("notch.dragDrop.dropHere", fallback: "Drop here")
+        ) {
+            (targetedDropTarget ?? targets.first)?.earGlyph
+        } content: {
+            tiles
+        }
+    }
+
+    private var notchBody: some View {
         LiveActivityExpandedLayout {
             if let first = targets.first {
                 first.earGlyph
@@ -60,14 +87,18 @@ struct DragAndDropDropFrame: View {
         } trailingEar: {
             earHint
         } content: {
-            HStack(spacing: DragAndDropDropGeometry.tileSpacing) {
-                ForEach(targets, id: \.self) { target in
-                    DragAndDropTileView(target: target, isTargeted: targetedDropTarget == target)
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(height: DragAndDropDropGeometry.tileHeight)
+            tiles
         }
+    }
+
+    private var tiles: some View {
+        HStack(spacing: DragAndDropDropGeometry.tileSpacing) {
+            ForEach(targets, id: \.self) { target in
+                DragAndDropTileView(target: target, isTargeted: targetedDropTarget == target)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: DragAndDropDropGeometry.tileHeight(isNotchless: isNotchless))
     }
 
     @ViewBuilder
@@ -85,14 +116,39 @@ struct DragAndDropDropFrame: View {
 /// One drop target: a dashed tile with a 16 pt corner, filled and outlined in the target's colour
 /// when it is the hovered one. No buttons.
 struct DragAndDropTileView: View {
+    @Environment(\.isNotchlessScreen) private var isNotchless
     @Environment(\.locale) private var locale
 
     let target: DragAndDropTarget
     let isTargeted: Bool
 
     var body: some View {
+        if isNotchless {
+            cardTile
+        } else {
+            notchTile
+        }
+    }
+
+    /// Quiet grey on the island card; the hovered target takes its colour.
+    private var cardTile: some View {
+        let color = isTargeted ? target.color : LiveActivityCardStyle.secondary
+        return RoundedRectangle(cornerRadius: LiveActivityCardStyle.innerCornerRadius, style: .continuous)
+            .fill(isTargeted ? target.color.opacity(0.2) : LiveActivityCardStyle.fill)
+            .overlay {
+                VStack(spacing: 6) {
+                    target.glyph(color: color)
+                    Text(verbatim: target.earTitle(locale: locale))
+                        .font(.system(size: 12))
+                        .foregroundStyle(color)
+                }
+            }
+            .animation(.snappy(duration: 0.2), value: isTargeted)
+    }
+
+    private var notchTile: some View {
         let shape = RoundedRectangle(cornerRadius: LiveActivityLayout.tileCornerRadius, style: .continuous)
-        shape
+        return shape
             .fill(target.color.opacity(isTargeted ? 0.22 : 0))
             .overlay {
                 VStack(spacing: 4) {

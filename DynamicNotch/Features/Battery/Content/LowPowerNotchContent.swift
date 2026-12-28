@@ -36,7 +36,7 @@ struct LowPowerNotchContent: NotchContentProtocol, DynamicIslandCustomizable {
         if style == .compact {
             return .init(width: baseWidth + 170, height: baseHeight)
         }
-        return LiveActivityLayout.expandedDynamicIslandSize(baseWidth: baseWidth, baseHeight: baseHeight, bodyHeight: Self.detailBodyHeight)
+        return LiveActivityCardStyle.size(bodyHeight: LiveActivityCardStyle.barHeight)
     }
 
     func dynamicIslandCornerRadius(baseHeight: CGFloat) -> CGFloat {
